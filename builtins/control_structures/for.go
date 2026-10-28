@@ -137,7 +137,7 @@ func (lc *loopCallable) Call(va *exec.VarArgs) *exec.Value {
 func (fcs *ForControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStructureBlock) (forError error) {
 	obj := r.Eval(fcs.ObjectEvaluator)
 	if obj.IsError() {
-		return obj
+		return exec.NewRuntimeError(obj, fcs.ObjectEvaluator)
 	}
 	return fcs.renderIterable(r, obj)
 }

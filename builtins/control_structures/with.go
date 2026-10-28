@@ -31,7 +31,8 @@ func (wcs *WithControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStr
 	for key, value := range wcs.pairs {
 		val := r.Eval(value)
 		if val.IsError() {
-			return errors.Wrapf(val, `unable to evaluate parameter %s`, value)
+			return exec.NewRuntimeError(errors.Wrapf(val, `unable to evaluate parameter %s`, value), value)
+
 		}
 		sub.Environment.Context.Set(key, val)
 	}
