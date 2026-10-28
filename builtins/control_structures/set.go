@@ -30,6 +30,7 @@ func (scs *SetControlStructure) String() string {
 
 func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStructureBlock) error {
 	var value *exec.Value
+	var source nodes.Expression
 
 	// --- Block form: {% set x %}...{% endset %} ---
 	if scs.body != nil {
@@ -47,18 +48,20 @@ func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStru
 		value = exec.AsSafeValue(buf.String())
 	} else {
 		// --- Expression form: {% set x = expr [if cond else alt] %} ---
+		source = scs.expression
 		if scs.condition != nil && scs.alternative != nil {
 			condition := r.Eval(scs.condition)
 			if condition.IsError() {
-				return condition
+				return exec.NewRuntimeError(condition, scs.condition)
 			}
 			if condition.IsStrictUndefined() {
-				return errors.New("set condition is undefined")
+				return exec.NewRuntimeError(errors.New("set condition is undefined"), scs.condition)
 			}
 			if !condition.IsNil() && condition.IsTrue() {
 				value = r.Eval(scs.expression)
 			} else {
-				value = r.Eval(scs.alternative)
+				source = scs.alternative
+				value = r.Eval(source)
 			}
 		} else {
 			value = r.Eval(scs.expression)
@@ -69,7 +72,7 @@ func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStru
 		return errors.Errorf(`Invalid value in 'set' tag: %s`, scs.expression)
 	}
 	if value.IsError() {
-		return value
+		return exec.NewRuntimeError(value, source)
 	}
 
 	switch n := scs.target.(type) {
