@@ -129,12 +129,39 @@ func joinerFunction(_ *exec.Evaluator, params *exec.VarArgs) *exec.Value {
 	return exec.AsValue(j.String)
 }
 
-func namespaceFunction(_ *exec.Evaluator, params *exec.VarArgs) map[string]any {
+// namespaceFunction matches Jinja2's Namespace(*args, **kwargs), which is dict(*args, **kwargs).
+// Copy at most one positional mapping or sequence of key/value pairs, then apply keywords so they override.
+func namespaceFunction(_ *exec.Evaluator, params *exec.VarArgs) (map[string]any, error) {
+	if n := len(params.Args); n > 1 {
+		return nil, exec.ErrInvalidCall(errors.Errorf("expected at most 1 positional argument, got %d", n))
+	}
+
 	ns := map[string]any{}
+	if len(params.Args) == 1 {
+		arg := params.Args[0]
+		switch {
+		case arg.IsDict():
+			for _, pair := range arg.Items() {
+				ns[pair.Key.String()] = pair.Value
+			}
+		case arg.IsList():
+			for i := 0; i < arg.Len(); i++ {
+				item := arg.Index(i)
+				if !item.IsList() || item.Len() != 2 {
+					return nil, exec.ErrInvalidCall(errors.Errorf("element #%d of %s is not a key/value pair", i, arg.String()))
+				}
+				ns[item.Index(0).String()] = item.Index(1)
+			}
+		case arg.IsString() && arg.Len() == 0:
+			// dict("") is {}. Strings are not lists, so IsList does not cover this.
+		default:
+			return nil, exec.ErrInvalidCall(errors.New("expected a mapping or a sequence of key/value pairs"))
+		}
+	}
 	for key, value := range params.KwArgs {
 		ns[key] = value
 	}
-	return ns
+	return ns, nil
 }
 
 func lipSumFunction(_ *exec.Evaluator, params *exec.VarArgs) *exec.Value {
