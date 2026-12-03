@@ -30,10 +30,10 @@ func (ics *IfControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStruc
 	for i, condition := range ics.Conditions {
 		result := r.Eval(condition)
 		if result.IsError() {
-			return result
+			return exec.NewRuntimeError(result, condition)
 		}
 		if result.IsStrictUndefined() {
-			return fmt.Errorf("if condition is undefined")
+			return exec.NewRuntimeError(fmt.Errorf("if condition is undefined"), condition)
 		}
 
 		if result.IsTrue() {
