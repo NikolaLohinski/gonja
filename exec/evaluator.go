@@ -203,6 +203,9 @@ func (e *Evaluator) evalBinaryExpression(node *nodes.BinaryExpression) *Value {
 			return AsValue(math.Floor(left.Float() / right.Float()))
 		}
 		l, r := left.Integer(), right.Integer()
+		if r == 0 {
+			return AsValue(errors.Errorf("Division by zero at %s", node.Position()))
+		}
 		quotient := l / r
 		if l%r != 0 && (l < 0) != (r < 0) {
 			quotient--
@@ -220,6 +223,9 @@ func (e *Evaluator) evalBinaryExpression(node *nodes.BinaryExpression) *Value {
 			return AsValue(result)
 		}
 		l, r := left.Integer(), right.Integer()
+		if r == 0 {
+			return AsValue(errors.Errorf("Integer modulo by zero at %s", node.Position()))
+		}
 		result := l % r
 		if result != 0 && (result < 0) != (r < 0) {
 			result += r
