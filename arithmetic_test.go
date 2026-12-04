@@ -1,6 +1,9 @@
 package gonja
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestFloorDivisionAndModuloFollowPython(t *testing.T) {
 	tests := []struct {
@@ -33,6 +36,32 @@ func TestFloorDivisionAndModuloFollowPython(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Fatalf("%s = %q, want %q", tt.expr, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIntegerDivisionAndModuloByZeroReturnError(t *testing.T) {
+	tests := []string{
+		"1 // 0",
+		"1 % 0",
+		"0 // 0",
+		"-7 // 0",
+		"7 % 0",
+	}
+
+	for _, expr := range tests {
+		t.Run(expr, func(t *testing.T) {
+			tmpl, err := FromString("{{ " + expr + " }}")
+			if err != nil {
+				t.Fatalf("parse %q: %v", expr, err)
+			}
+			_, err = tmpl.ExecuteToString(DefaultContext)
+			if err == nil {
+				t.Fatalf("execute %q: expected an error", expr)
+			}
+			if !strings.Contains(err.Error(), "zero") {
+				t.Fatalf("execute %q: error %q does not contain %q", expr, err, "zero")
 			}
 		})
 	}
