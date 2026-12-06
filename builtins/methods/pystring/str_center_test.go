@@ -18,6 +18,9 @@ var _ = Describe("Center", func() {
 		{in: "ÄÖÜ", width: 15, out: "      ÄÖÜ      "},
 		{in: "ǅABCDǄ", width: 15, out: "     ǅABCDǄ    "},
 		{in: "ǅABCDǄ", width: 14, out: "    ǅABCDǄ    "},
+		{in: "abc", width: 6, out: " abc  "},
+		{in: "abc", width: 7, out: "  abc  "},
+		{in: "ab", width: 5, out: "  ab "},
 	}
 
 	for _, tt := range tests {

@@ -18,8 +18,9 @@ func Center(s string, width int, fillchar rune) string {
 		fillchar = ' '
 	}
 
-	rightPad := requiredPadding / 2
-	leftPad := requiredPadding - rightPad
+	// Python puts the odd space on the left only when width is odd.
+	leftPad := requiredPadding/2 + (requiredPadding & width & 1)
+	rightPad := requiredPadding - leftPad
 	return strings.Repeat(string(fillchar), leftPad) + s + strings.Repeat(string(fillchar), rightPad)
 }
 
