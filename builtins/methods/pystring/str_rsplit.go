@@ -1,6 +1,11 @@
 package pystring
 
-import "strings"
+import (
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
 
 // RSplit returns a list of the words in the string, using sep as the delimiter string.
 // If maxsplit is given, at most maxsplit splits are done, the rightmost ones.
@@ -9,7 +14,7 @@ import "strings"
 // in detail below.
 func RSplit(s string, delim string, maxSplit int) []string {
 	if delim == "" {
-		return []string{s}
+		return rsplitWhitespace(s, maxSplit)
 	}
 	if maxSplit == 0 || maxSplit == 1 {
 		return []string{s}
@@ -32,6 +37,29 @@ func RSplit(s string, delim string, maxSplit int) []string {
 		res[i] = s[idx+1:]
 		s = s[:idx]
 	}
+	return res
+}
+
+// rsplitWhitespace splits like Python's rsplit with sep=None: runs of whitespace
+// are one separator, and at most maxSplit splits are made from the right. The
+// part left over keeps its leading whitespace.
+func rsplitWhitespace(s string, maxSplit int) []string {
+	var res []string
+	s = strings.TrimRightFunc(s, unicode.IsSpace)
+	for maxSplit != 0 && s != "" {
+		i := strings.LastIndexFunc(s, unicode.IsSpace)
+		if i < 0 {
+			break
+		}
+		_, size := utf8.DecodeRuneInString(s[i:])
+		res = append(res, s[i+size:])
+		s = strings.TrimRightFunc(s[:i], unicode.IsSpace)
+		maxSplit--
+	}
+	if s != "" {
+		res = append(res, s)
+	}
+	slices.Reverse(res)
 	return res
 }
 

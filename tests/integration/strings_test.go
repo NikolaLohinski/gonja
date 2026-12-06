@@ -225,6 +225,34 @@ var _ = Context("strings", func() {
 			shouldRender("{{ 'abcabc'.count('b', 2, -54) }}", "0")
 			shouldFail("{{ 'abcabc'.count() }}", "missing required 1st positional argument 'sub'")
 		})
+		Context("center", func() {
+			shouldRender("{{ 'abc'.center(7) }}", "  abc  ")
+			shouldRender("{{ 'abc'.center(7, '*') }}", "**abc**")
+		})
+		Context("ljust", func() {
+			shouldRender("{{ 'abc'.ljust(5) }}|", "abc  |")
+			shouldRender("{{ 'abc'.ljust(5, '*') }}", "abc**")
+		})
+		Context("rjust", func() {
+			shouldRender("{{ 'abc'.rjust(5) }}", "  abc")
+			shouldRender("{{ 'abc'.rjust(5, '*') }}", "**abc")
+		})
+		Context("lstrip", func() {
+			shouldRender("{{ '  abc  '.lstrip() }}|", "abc  |")
+			shouldRender("{{ 'xxabcxx'.lstrip('x') }}", "abcxx")
+		})
+		Context("rstrip", func() {
+			shouldRender("|{{ '  abc  '.rstrip() }}", "|  abc")
+			shouldRender("{{ 'xxabcxx'.rstrip('x') }}", "xxabc")
+		})
+		Context("rsplit", func() {
+			shouldRender("{{ '  a b  c '.rsplit() }}", "['a', 'b', 'c']")
+			shouldRender("{{ 'a,b,,c'.rsplit(',') }}", "['a', 'b', '', 'c']")
+		})
+		Context("split", func() {
+			shouldRender("{{ '  a b  c '.split() }}", "['a', 'b', 'c']")
+			shouldRender("{{ 'a,b,,c'.split(',') }}", "['a', 'b', '', 'c']")
+		})
 		Context("encode", func() {
 			shouldRender("{{ 'test123'.encode() }}", "b'test123'")
 			shouldRender("{{ 'test123'.encode(encoding='utf8') }}", "b'test123'")
