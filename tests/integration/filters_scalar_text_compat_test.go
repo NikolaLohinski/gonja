@@ -19,6 +19,11 @@ var _ = Context("scalar and text filter compatibility", func() {
 		want     string
 	}{
 		{
+			name:     "center puts the odd space on the right for even widths",
+			template: `{{ "abc"|center(6) }}|{{ "abc".center(6, " ") }}`,
+			want:     " abc  | abc  ",
+		},
+		{
 			name:     "int supports large values and custom int methods",
 			template: `{{ "12345678901234567890"|int }}|{{ value|int }}`,
 			context: map[string]any{
