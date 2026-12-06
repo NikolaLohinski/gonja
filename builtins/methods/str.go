@@ -35,7 +35,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 		)
 		if err := arguments.Take(
 			exec.PositionalArgument("width", nil, exec.IntArgument(&width)),
-			exec.PositionalArgument("fillchar", exec.AsValue(' '), exec.StringArgument(&fillchar)),
+			exec.PositionalArgument("fillchar", exec.AsValue(" "), exec.StringArgument(&fillchar)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
@@ -243,7 +243,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 		)
 		if err := arguments.Take(
 			exec.PositionalArgument("width", nil, exec.IntArgument(&width)),
-			exec.PositionalArgument("fillchar", exec.AsValue(' '), exec.StringArgument(&fillchar)),
+			exec.PositionalArgument("fillchar", exec.AsValue(" "), exec.StringArgument(&fillchar)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
@@ -260,7 +260,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 			cutset string
 		)
 		if err := arguments.Take(
-			exec.PositionalArgument("cutset", exec.AsValue(' '), exec.StringArgument(&cutset)),
+			exec.PositionalArgument("cutset", exec.AsValue(""), exec.StringArgument(&cutset)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
@@ -337,7 +337,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 		)
 		if err := arguments.Take(
 			exec.PositionalArgument("width", nil, exec.IntArgument(&width)),
-			exec.PositionalArgument("fillchar", exec.AsValue(' '), exec.StringArgument(&fillchar)),
+			exec.PositionalArgument("fillchar", exec.AsValue(" "), exec.StringArgument(&fillchar)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
@@ -361,7 +361,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 			maxsplit int
 		)
 		if err := arguments.Take(
-			exec.PositionalArgument("sep", exec.AsValue(' '), exec.StringArgument(&sep)),
+			exec.PositionalArgument("sep", exec.AsValue(""), exec.StringArgument(&sep)),
 			exec.PositionalArgument("maxsplit", exec.AsValue(-1), exec.IntArgument(&maxsplit)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
@@ -373,7 +373,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 			cutset string
 		)
 		if err := arguments.Take(
-			exec.PositionalArgument("cutset", exec.AsValue(' '), exec.StringArgument(&cutset)),
+			exec.PositionalArgument("cutset", exec.AsValue(""), exec.StringArgument(&cutset)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
@@ -385,7 +385,7 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 			maxsplit int
 		)
 		if err := arguments.Take(
-			exec.PositionalArgument("sep", exec.AsValue(' '), exec.StringArgument(&sep)),
+			exec.PositionalArgument("sep", exec.AsValue(""), exec.StringArgument(&sep)),
 			exec.PositionalArgument("maxsplit", exec.AsValue(-1), exec.IntArgument(&maxsplit)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
