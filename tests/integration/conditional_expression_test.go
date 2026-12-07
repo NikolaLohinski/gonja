@@ -22,6 +22,11 @@ func TestGroupedConditional(t *testing.T) {
 		{"missing_else", `{{ ('a' if false) }}`, ""},
 		{"for_filter", `{% for x in [1,2,3] if x > 1 %}{{ x }}{% endfor %}`, "23"},
 		{"output_conditional", `{{ 'a' if false else 'b' }}`, "b"},
+		{"output_chain", `{{ 'a' if false else 'b' if false else 'c' }}`, "c"},
+		{"output_chain_middle", `{{ 'a' if false else 'b' if true else 'c' }}`, "b"},
+		{"output_chain_first", `{{ 'a' if true else fail() if true else fail() }}`, "a"},
+		{"output_chain_long", `{{ 'a' if false else 'b' if false else 'c' if false else 'd' }}`, "d"},
+		{"set_chain", `{% set x = 'a' if false else 'b' if false else 'c' %}{{ x }}`, "c"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
