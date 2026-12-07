@@ -84,7 +84,7 @@ func (p *Parser) ParseCondition() (nodes.Expression, nodes.Expression, error) {
 		returnedCondition = condition
 
 		if p.MatchName("else") != nil {
-			alternative, err := p.ParseExpression()
+			alternative, err := p.parseConditionalExpression()
 			if err != nil {
 				return nil, nil, err
 			}
