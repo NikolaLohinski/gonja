@@ -934,6 +934,116 @@ var _ = Context("parser", func() {
 			},
 		},
 		{
+			"is a single comparison",
+			[]string{"{{ 1 < 2 }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchNodeBinaryExpression(
+						MatchIntegerNode(1),
+						tokens.LowerThan,
+						MatchIntegerNode(2),
+					),
+				),
+			},
+		},
+		{
+			"is a chained comparison",
+			[]string{"{{ 0 < n < 10 }}", "{{0<n<10}}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchNodeCompareExpression(
+						MatchIntegerNode(0),
+						tokens.LowerThan, MatchNameNode("n"),
+						tokens.LowerThan, MatchIntegerNode(10),
+					),
+				),
+			},
+		},
+		{
+			"is a parenthesized comparison and not a chain",
+			[]string{"{{ (0 < n) < 10 }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchNodeBinaryExpression(
+						MatchNodeBinaryExpression(
+							MatchIntegerNode(0),
+							tokens.LowerThan,
+							MatchNameNode("n"),
+						),
+						tokens.LowerThan,
+						MatchIntegerNode(10),
+					),
+				),
+			},
+		},
+		{
+			"is a chained comparison with mixed operators",
+			[]string{"{{ 1 < 2 == 2 <= 2 != 3 > 0 }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchNodeCompareExpression(
+						MatchIntegerNode(1),
+						tokens.LowerThan, MatchIntegerNode(2),
+						tokens.Equals, MatchIntegerNode(2),
+						tokens.LowerThanOrEqual, MatchIntegerNode(2),
+						tokens.Ne, MatchIntegerNode(3),
+						tokens.GreaterThan, MatchIntegerNode(0),
+					),
+				),
+			},
+		},
+		{
+			"is a negation of a chained comparison",
+			[]string{"{{ not 1 < 2 < 3 }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchNodeNegation(
+						MatchNodeCompareExpression(
+							MatchIntegerNode(1),
+							tokens.LowerThan, MatchIntegerNode(2),
+							tokens.LowerThan, MatchIntegerNode(3),
+						),
+					),
+				),
+			},
+		},
+		{
+			"is a test applied to a chained comparison",
+			[]string{"{{ 1 < 2 < 3 is boolean }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchTestExpressionNode(
+						MatchNodeCompareExpression(
+							MatchIntegerNode(1),
+							tokens.LowerThan, MatchIntegerNode(2),
+							tokens.LowerThan, MatchIntegerNode(3),
+						),
+						MatchTestCall("boolean", nil, nil),
+					),
+				),
+			},
+		},
+		{
+			"keeps in beside a comparison at test precedence",
+			[]string{"{{ 1 < 2 in items }}"},
+			[]types.GomegaMatcher{
+				MatchNodeOutput(
+					MatchTestExpressionNode(
+						MatchNodeBinaryExpression(
+							MatchIntegerNode(1),
+							tokens.LowerThan,
+							MatchIntegerNode(2),
+						),
+						MatchTestCall(
+							"in",
+							[]types.GomegaMatcher{PointTo(MatchNameNode("items"))},
+							nil,
+						),
+					),
+				),
+			},
+		},
+		{
 			"is a getter after an expression",
 			[]string{"{{ (2 is odd)[\"one\"] }}"},
 			[]types.GomegaMatcher{
