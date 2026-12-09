@@ -73,6 +73,43 @@ func MatchNodeBinaryExpression(left types.GomegaMatcher, operator tokens.Type, r
 	)
 }
 
+// MatchNodeCompareExpression matches a chained comparison. steps alternates
+// tokens.Type operators and operand matchers, left to right after left.
+func MatchNodeCompareExpression(left types.GomegaMatcher, steps ...any) types.GomegaMatcher {
+	if len(steps)%2 != 0 {
+		panic("MatchNodeCompareExpression: operator/operand pairs required")
+	}
+	ops := make(Elements)
+	operands := make(Elements)
+	for i := 0; i < len(steps); i += 2 {
+		operator, ok := steps[i].(tokens.Type)
+		if !ok {
+			panic("MatchNodeCompareExpression: operator must be tokens.Type")
+		}
+		operand, ok := steps[i+1].(types.GomegaMatcher)
+		if !ok {
+			panic("MatchNodeCompareExpression: operand must be a matcher")
+		}
+		key := strconv.Itoa(i / 2)
+		ops[key] = PointTo(MatchNodeBinOperator(operator))
+		operands[key] = PointTo(operand)
+	}
+	return And(
+		BeAssignableToTypeOf(nodes.CompareExpression{}),
+		MatchFields(IgnoreExtras, Fields{
+			"Left": PointTo(left),
+			"Ops": MatchAllElementsWithIndex(
+				func(index int, _ any) string { return strconv.Itoa(index) },
+				ops,
+			),
+			"Operands": MatchAllElementsWithIndex(
+				func(index int, _ any) string { return strconv.Itoa(index) },
+				operands,
+			),
+		}),
+	)
+}
+
 func MatchUnaryExpression(operator tokens.Type, term types.GomegaMatcher) types.GomegaMatcher {
 	negative := false
 	if operator == tokens.Subtraction {

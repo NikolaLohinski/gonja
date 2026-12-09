@@ -398,6 +398,25 @@ func (expr *BinaryExpression) String() string {
 	return fmt.Sprintf("%s %s %s", expr.Left, expr.Operator.Token.Val, expr.Right)
 }
 
+// CompareExpression is a chained comparison such as `0 < n < 10`.
+// Adjacent pairs are compared left to right, and each operand is stored once.
+// A single comparison stays a BinaryExpression.
+type CompareExpression struct {
+	Left     Expression
+	Ops      []*BinOperator
+	Operands []Expression
+}
+
+func (expr *CompareExpression) Position() *tokens.Token { return expr.Left.Position() }
+func (expr *CompareExpression) String() string {
+	parts := make([]string, 0, 1+len(expr.Ops)*2)
+	parts = append(parts, expr.Left.String())
+	for i, op := range expr.Ops {
+		parts = append(parts, op.Token.Val, expr.Operands[i].String())
+	}
+	return strings.Join(parts, " ")
+}
+
 type BinOperator struct {
 	Token *tokens.Token
 }

@@ -90,6 +90,8 @@ func (e *Evaluator) Eval(node nodes.Expression) *Value {
 			return e.Eval(n.Alternative)
 		}
 		return UndefinedValue(false, "conditional expression")
+	case *nodes.CompareExpression:
+		return e.evalCompareExpression(n)
 	case *nodes.BinaryExpression:
 		return e.evalBinaryExpression(n)
 	case *nodes.UnaryExpression:
@@ -125,6 +127,45 @@ func (e *Evaluator) evalBinaryExpression(node *nodes.BinaryExpression) *Value {
 		}
 	}
 
+	return e.applyBinaryOperator(node, left, right)
+}
+
+// evalCompareExpression evaluates a chained comparison. Each adjacent pair is
+// compared with the same rules as a binary comparison. Evaluation stops at the
+// first false pair or error, and every operand expression runs at most once.
+func (e *Evaluator) evalCompareExpression(node *nodes.CompareExpression) *Value {
+	if len(node.Ops) == 0 || len(node.Ops) != len(node.Operands) {
+		return AsValue(errors.Errorf("invalid comparison chain at %s", node.Position()))
+	}
+
+	left := e.Eval(node.Left)
+	if left.IsError() {
+		return AsValue(errors.Wrapf(left, `Unable to evaluate left parameter %s`, node.Left))
+	}
+
+	leftExpr := node.Left
+	for i, op := range node.Ops {
+		rightExpr := node.Operands[i]
+		right := e.Eval(rightExpr)
+		if right.IsError() {
+			return AsValue(errors.Wrapf(right, `Unable to evaluate right parameter %s`, rightExpr))
+		}
+
+		result := e.applyBinaryOperator(&nodes.BinaryExpression{
+			Left:     leftExpr,
+			Operator: op,
+			Right:    rightExpr,
+		}, left, right)
+		if result.IsError() || !result.IsTrue() {
+			return result
+		}
+		left = right
+		leftExpr = rightExpr
+	}
+	return AsValue(true)
+}
+
+func (e *Evaluator) applyBinaryOperator(node *nodes.BinaryExpression, left, right *Value) *Value {
 	op := node.Operator.Token.Type
 	if op != tokens.In && (left.IsStrictUndefined() || right != nil && right.IsStrictUndefined()) {
 		if left.IsStrictUndefined() {

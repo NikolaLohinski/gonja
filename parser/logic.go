@@ -7,6 +7,9 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
+// compareOps are the comparison operators that chain with each other.
+// `in` / `not in` and `is` / `is not` stay tests parsed by ParseTest: they are
+// not in this list, so expressions such as `var not in list` keep their AST.
 var compareOps = []tokens.Type{
 	tokens.Equals,
 	tokens.Ne,
@@ -143,6 +146,10 @@ func (p *Parser) parseCompare() (nodes.Expression, error) {
 		return nil, err
 	}
 
+	var (
+		ops      []*nodes.BinOperator
+		operands []nodes.Expression
+	)
 	for p.Current(compareOps...) != nil {
 		op := p.Pop()
 
@@ -152,11 +159,25 @@ func (p *Parser) parseCompare() (nodes.Expression, error) {
 		}
 
 		if right != nil {
-			expr = &nodes.BinaryExpression{
-				Left:     expr,
-				Operator: BinOp(op),
-				Right:    right,
-			}
+			ops = append(ops, BinOp(op))
+			operands = append(operands, right)
+		}
+	}
+
+	switch len(ops) {
+	case 0:
+	case 1:
+		// A single comparison keeps the historical binary node.
+		expr = &nodes.BinaryExpression{
+			Left:     expr,
+			Operator: ops[0],
+			Right:    operands[0],
+		}
+	default:
+		expr = &nodes.CompareExpression{
+			Left:     expr,
+			Ops:      ops,
+			Operands: operands,
 		}
 	}
 
