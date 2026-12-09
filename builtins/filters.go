@@ -193,9 +193,11 @@ func filterCenter(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec
 		return in
 	}
 
+	// Same split as Python's str.center: the odd space goes on the left only
+	// when width is odd.
 	spaces := width - slen
-	left := spaces/2 + spaces%2
-	right := spaces / 2
+	left := spaces/2 + (spaces & width & 1)
+	right := spaces - left
 
 	return exec.AsValue(fmt.Sprintf("%s%s%s", strings.Repeat(" ", left),
 		in.String(), strings.Repeat(" ", right)))
