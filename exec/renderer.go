@@ -125,7 +125,7 @@ func (r *Renderer) Visit(node nodes.Node) (nodes.Visitor, error) {
 			)
 		}
 		var err error
-		if r.Config.AutoEscape && value.IsString() && !value.Safe {
+		if r.Config.AutoEscape && !value.Safe {
 			_, err = io.WriteString(r.Output, value.Escaped())
 		} else {
 			_, err = io.WriteString(r.Output, value.String())
