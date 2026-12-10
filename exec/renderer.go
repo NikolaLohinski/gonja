@@ -11,6 +11,15 @@ import (
 	"github.com/nikolalohinski/gonja/v2/nodes"
 )
 
+// childDiscardWriter is a sentinel io.Writer used while executing top-level
+// statements of child templates (templates with Parent != nil). Any renderer
+// writing directly to it suppresses top-level data/output evaluation and block
+// execution; constructs that capture into their own buffer (macros, block-set,
+// filter, call, self) swap Output to a real buffer and render normally.
+type childDiscardWriter struct{}
+
+func (childDiscardWriter) Write(p []byte) (int, error) { return len(p), nil }
+
 // Renderer is a node visitor in charge of rendering
 type Renderer struct {
 	Config      *config.Config
@@ -21,8 +30,16 @@ type Renderer struct {
 	Output      io.Writer
 }
 
+func (r *Renderer) isChildTopLevel() bool {
+	_, ok := r.Output.(childDiscardWriter)
+	return ok
+}
+
 // NewRenderer initializes a new renderer
 func NewRenderer(environment *Environment, wr io.Writer, config *config.Config, loader loaders.Loader, template *Template) *Renderer {
+	if _, ok := wr.(childDiscardWriter); ok {
+		wr = io.Discard
+	}
 	r := &Renderer{
 		Config:      config.Inherit(),
 		Environment: environment,
@@ -60,6 +77,9 @@ func (r *Renderer) Visit(node nodes.Node) (nodes.Visitor, error) {
 	case *nodes.Comment:
 		return nil, nil
 	case *nodes.Data:
+		if r.isChildTopLevel() {
+			return nil, nil
+		}
 		output := n.Data.Val
 		if n.RemoveFirstLineReturn {
 			output = strings.TrimPrefix(output, "\r\n")
@@ -79,6 +99,9 @@ func (r *Renderer) Visit(node nodes.Node) (nodes.Visitor, error) {
 		_, err := io.WriteString(r.Output, output)
 		return nil, err
 	case *nodes.Output:
+		if r.isChildTopLevel() {
+			return nil, nil
+		}
 		var value *Value
 		if n.Condition != nil {
 			condition := r.Eval(n.Condition)
@@ -132,6 +155,9 @@ func (r *Renderer) Visit(node nodes.Node) (nodes.Visitor, error) {
 		}
 		return nil, err
 	case *nodes.ControlStructureBlock:
+		if r.isChildTopLevel() && (n.Name == "extends" || n.Name == "block") {
+			return nil, nil
+		}
 		controlStructure, ok := n.ControlStructure.(ControlStructure)
 		if ok {
 			if err := controlStructure.Execute(r, n); err != nil {
@@ -160,20 +186,44 @@ func (r *Renderer) ExecuteIfWrapper(wrapper *nodes.Wrapper) error {
 }
 
 func (r *Renderer) Execute() error {
-	// Determine the parent to be executed (for template inheritance)
+	// Execute top-level statements of child templates in inheritance order
+	// (child -> parent -> ... -> root) before rendering the root template,
+	// matching Jinja2 semantics so top-level imports, macros, and assignments
+	// in child templates are visible inside blocks and ancestor templates.
 	root := r.RootNode
+	loader := r.Loader
 	for root.Parent != nil {
+		child := &Renderer{
+			Config:      r.Config,
+			Environment: r.Environment,
+			Loader:      loader,
+			Template:    r.Template,
+			RootNode:    r.RootNode,
+			Output:      childDiscardWriter{},
+		}
+		if err := nodes.Walk(child, root); err != nil {
+			return err
+		}
 		root = root.Parent
+		if root.Parent != nil && loader != nil {
+			if inherited, err := loader.Inherit(root.Identifier); err == nil {
+				loader = inherited
+			}
+		}
 	}
 
 	return nodes.Walk(r, root)
 }
 
 func (r *Renderer) Evaluator() *Evaluator {
+	loader := r.Loader
+	if loader == nil && r.Template != nil && r.Template.parser != nil {
+		loader = r.Template.parser.Loader
+	}
 	return &Evaluator{
 		Environment: r.Environment,
 		Config:      r.Config,
-		Loader:      r.Template.parser.Loader,
+		Loader:      loader,
 	}
 }
 

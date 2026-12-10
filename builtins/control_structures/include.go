@@ -65,7 +65,12 @@ func (ics *IncludeControlStructure) Execute(r *exec.Renderer, tag *nodes.Control
 		}
 	}
 
-	return exec.NewRenderer(r.Environment, r.Output, r.Config.Inherit(), loader, included).Execute()
+	selfVal, hasSelf := r.Environment.Context.Get("self")
+	err = exec.NewRenderer(r.Environment, r.Output, r.Config.Inherit(), loader, included).Execute()
+	if hasSelf {
+		r.Environment.Context.Set("self", selfVal)
+	}
+	return err
 }
 
 func includeParser(p *parser.Parser, args *parser.Parser) (nodes.ControlStructure, error) {
