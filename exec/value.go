@@ -1300,7 +1300,7 @@ func (v *Value) GetItem(key any) (*Value, bool) {
 			runes := []rune(val.String())
 			if t >= 0 && len(runes) > t {
 				return ToValue(string(runes[t])), true
-			} else if t < 0 && len(runes) > -t {
+			} else if t < 0 && len(runes) >= -t {
 				return ToValue(string(runes[len(runes)+t])), true
 			}
 		case reflect.Array, reflect.Slice:
@@ -1309,7 +1309,7 @@ func (v *Value) GetItem(key any) (*Value, bool) {
 				if atIndex.IsValid() {
 					return ToValue(atIndex), true
 				}
-			} else if t < 0 && val.Len() > -t {
+			} else if t < 0 && val.Len() >= -t {
 				atIndex := val.Index(val.Len() + t)
 				if atIndex.IsValid() {
 					return ToValue(atIndex), true
