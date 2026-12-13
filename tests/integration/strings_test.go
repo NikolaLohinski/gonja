@@ -225,6 +225,16 @@ var _ = Context("strings", func() {
 			shouldRender("{{ 'abcabc'.count('b', 2, -54) }}", "0")
 			shouldFail("{{ 'abcabc'.count() }}", "missing required 1st positional argument 'sub'")
 		})
+		Context("expandtabs", func() {
+			shouldRender("{{ '01\t012\t0123\t01234'.expandtabs() }}", "01      012     0123    01234")
+			shouldRender("{{ '01\t012\t0123\t01234'.expandtabs(4) }}", "01  012 0123    01234")
+			shouldRender("{{ '01\t012\t0123\t01234'.expandtabs(tabsize=4) }}", "01  012 0123    01234")
+			shouldRender("{{ 'a\tb\n\tc'.expandtabs(0) }}", "ab\nc")
+			shouldRender("{{ 'a\tb'.expandtabs(-1) }}", "ab")
+			shouldRender("{{ 'a\tb'.expandtabs().upper() }}", "A       B")
+			shouldFail("{{ 'a\tb'.expandtabs('4') }}", "failed to validate argument 'tabsize'")
+			shouldFail("{{ 'a\tb'.expandtabs(4, 5) }}", "received 1 unexpected positional argument")
+		})
 		Context("center", func() {
 			shouldRender("{{ 'abc'.center(7) }}", "  abc  ")
 			shouldRender("{{ 'abc'.center(7, '*') }}", "**abc**")

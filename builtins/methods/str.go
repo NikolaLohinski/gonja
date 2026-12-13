@@ -108,19 +108,13 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 		return pystring.PyString(self).EndsWith(pystring.New(suffix), &start, &end), nil
 	},
 	"expandtabs": func(self string, _ *exec.Value, arguments *exec.VarArgs) (any, error) {
-		var (
-			substr  string
-			tabsize int
-			end     int
-		)
+		tabsize := 8
 		if err := arguments.Take(
-			exec.PositionalArgument("substr", nil, exec.StringArgument(&substr)),
-			exec.PositionalArgument("tabsize", exec.AsValue(0), exec.IntArgument(&tabsize)),
-			exec.PositionalArgument("end", exec.AsValue(len(self)), exec.IntArgument(&end)),
+			exec.KeywordArgument("tabsize", exec.AsValue(8), exec.IntArgument(&tabsize)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
-		return pystring.PyString(self).ExpandTabs(pystring.New(substr), &tabsize), nil
+		return pystring.PyString(self).ExpandTabs(pystring.New(""), &tabsize), nil
 	},
 	"find": func(self string, _ *exec.Value, arguments *exec.VarArgs) (any, error) {
 		var (

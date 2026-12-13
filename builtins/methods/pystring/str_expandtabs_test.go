@@ -23,7 +23,36 @@ var _ = Describe("ExpandTabs", func() {
 			tabSize: intP(4),
 			want:    "01  012 0123    01234",
 		},
-		// TODO: Add test cases.
+		{
+			s:       "01\t012\t0123\t01234",
+			tabSize: intP(1),
+			want:    "01 012 0123 01234",
+		},
+		{
+			s:       "01\t012\t0123\t01234",
+			tabSize: intP(0),
+			want:    "01012012301234",
+		},
+		{
+			s:       "01\t012\t0123\t01234",
+			tabSize: intP(-1),
+			want:    "01012012301234",
+		},
+		{
+			s:       "01\t012\t0123\t01234",
+			tabSize: intP(-8),
+			want:    "01012012301234",
+		},
+		{
+			s:       "a\tb\n\tc\r\td",
+			tabSize: intP(4),
+			want:    "a   b\n    c\r    d",
+		},
+		{
+			s:       "中文\tb",
+			tabSize: intP(4),
+			want:    "中文  b",
+		},
 	}
 
 	for _, tt := range tests {
