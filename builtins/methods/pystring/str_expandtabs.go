@@ -26,6 +26,9 @@ func ExpandTabs(s string, tabSize *int) string {
 	if tabSize != nil {
 		tabsize = *tabSize
 	}
+	if tabsize <= 0 {
+		return strings.ReplaceAll(s, "\t", "")
+	}
 
 	var result strings.Builder
 	col := 0
