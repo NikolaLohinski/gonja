@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	json "github.com/json-iterator/go"
@@ -1369,10 +1368,10 @@ func filterTruncate(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *ex
 
 	atLength := string(runes[:length-len(rEnd)])
 	if !killWords {
-		if split := strings.LastIndexFunc(atLength, unicode.IsSpace); split >= 0 {
+		// Jinja splits once on a literal space, preserving any preceding whitespace.
+		if split := strings.LastIndexByte(atLength, ' '); split >= 0 {
 			atLength = atLength[:split]
 		}
-		atLength = strings.TrimRight(atLength, " \n\t")
 	}
 	return exec.AsValue(fmt.Sprintf("%s%s", atLength, end))
 }
