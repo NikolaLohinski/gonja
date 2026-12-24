@@ -16,27 +16,18 @@ func RSplit(s string, delim string, maxSplit int) []string {
 	if delim == "" {
 		return rsplitWhitespace(s, maxSplit)
 	}
-	if maxSplit == 0 || maxSplit == 1 {
-		return []string{s}
-	}
-	if maxSplit < 0 {
-		return strings.Split(s, delim)
-	}
-
-	if possibleSplits := Count(s, delim, nil, nil) + 1; possibleSplits <= maxSplit {
-		maxSplit = possibleSplits
-	}
-	res := make([]string, maxSplit)
-	for i := maxSplit - 1; i >= 0; i-- {
-		idx := strings.LastIndex(s, delim)
-		if idx == -1 {
-			res[i] = s
+	var res []string
+	for maxSplit != 0 {
+		i := strings.LastIndex(s, delim)
+		if i < 0 {
 			break
 		}
-
-		res[i] = s[idx+1:]
-		s = s[:idx]
+		res = append(res, s[i+len(delim):])
+		s = s[:i]
+		maxSplit--
 	}
+	res = append(res, s)
+	slices.Reverse(res)
 	return res
 }
 

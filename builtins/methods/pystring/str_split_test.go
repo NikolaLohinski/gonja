@@ -24,7 +24,7 @@ var _ = Describe("Split", func() {
 			input:       "1,2,3",
 			delim:       ",",
 			maxSplit:    1,
-			expected:    []string{"1,2,3"},
+			expected:    []string{"1", "2,3"},
 			description: "Split with comma delimiter and max split of 1",
 		},
 		{
@@ -52,7 +52,7 @@ var _ = Describe("Split", func() {
 			input:       "1 2 3",
 			delim:       "", // This is actually undefined behavior in Python (error raised) but we use it as a proxy for None
 			maxSplit:    1,
-			expected:    []string{"1 2 3"},
+			expected:    []string{"1", "2 3"},
 			description: "Split with no delimiter and max split of 1",
 		},
 		{
@@ -61,6 +61,13 @@ var _ = Describe("Split", func() {
 			maxSplit:    -1,
 			expected:    []string{"1", "2", "3"},
 			description: "Split with no delimiter and no max split, including whitespace",
+		},
+		{
+			input:       "  ab  cd  ef ",
+			delim:       "", // This is actually undefined behavior in Python (error raised) but we use it as a proxy for None
+			maxSplit:    1,
+			expected:    []string{"ab", "cd  ef "},
+			description: "Split with no delimiter and max split of 1, including whitespace",
 		},
 	}
 
