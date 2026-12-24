@@ -32,19 +32,37 @@ import (
 // ) {} //['1', '2', '3']
 func Split(s string, delim string, maxSplit int) []string {
 	if delim == "" {
-		splits := 0
-		return strings.FieldsFunc(s, func(r rune) bool {
-			if maxSplit != -1 && splits >= maxSplit {
-				return false
-			}
-			splits++
-			return unicode.IsSpace(r)
-		})
+		return splitWhitespace(s, maxSplit)
 	}
-	if maxSplit == 0 || maxSplit == 1 {
-		return []string{s}
+	if maxSplit < 0 {
+		return strings.Split(s, delim)
 	}
-	return strings.SplitN(s, delim, maxSplit)
+	// SplitN takes the number of parts, which is one more than the number of splits
+	return strings.SplitN(s, delim, min(maxSplit, len(s))+1)
+}
+
+// splitWhitespace splits like Python's split with sep=None: runs of whitespace
+// are one separator, and at most maxSplit splits are made from the left. The
+// part left over keeps its trailing whitespace.
+func splitWhitespace(s string, maxSplit int) []string {
+	if maxSplit < 0 {
+		return strings.Fields(s)
+	}
+	var res []string
+	s = strings.TrimLeftFunc(s, unicode.IsSpace)
+	for maxSplit != 0 && s != "" {
+		i := strings.IndexFunc(s, unicode.IsSpace)
+		if i < 0 {
+			break
+		}
+		res = append(res, s[:i])
+		s = strings.TrimLeftFunc(s[i:], unicode.IsSpace)
+		maxSplit--
+	}
+	if s != "" {
+		res = append(res, s)
+	}
+	return res
 }
 
 // Split returns a list of the words in the string, using sep as the delimiter string. If maxsplit is given, at most maxsplit splits are done (thus, the list will have at most maxsplit+1 elements). If maxsplit is not specified or -1, then there is no limit on the number of splits (all possible splits are made).
