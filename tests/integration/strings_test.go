@@ -248,10 +248,18 @@ var _ = Context("strings", func() {
 		Context("rsplit", func() {
 			shouldRender("{{ '  a b  c '.rsplit() }}", "['a', 'b', 'c']")
 			shouldRender("{{ 'a,b,,c'.rsplit(',') }}", "['a', 'b', '', 'c']")
+			shouldRender("{{ 'a,b,c'.rsplit(',', 0) }}", "['a,b,c']")
+			shouldRender("{{ 'a,b,c'.rsplit(',', 1) }}", "['a,b', 'c']")
+			shouldRender("{{ 'a,b,c'.rsplit(',', 5) }}", "['a', 'b', 'c']")
+			shouldRender("{{ 'a::b::c'.rsplit('::', 1) }}", "['a::b', 'c']")
 		})
 		Context("split", func() {
 			shouldRender("{{ '  a b  c '.split() }}", "['a', 'b', 'c']")
 			shouldRender("{{ 'a,b,,c'.split(',') }}", "['a', 'b', '', 'c']")
+			shouldRender("{{ 'a,b,c'.split(',', 0) }}", "['a,b,c']")
+			shouldRender("{{ 'a,b,c'.split(',', 1) }}", "['a', 'b,c']")
+			shouldRender("{{ 'a,b,c'.split(',', 2) }}", "['a', 'b', 'c']")
+			shouldRender("{{ 'a::b::c'.split('::', 1) }}", "['a', 'b::c']")
 		})
 		Context("encode", func() {
 			shouldRender("{{ 'test123'.encode() }}", "b'test123'")

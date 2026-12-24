@@ -24,7 +24,7 @@ var _ = Describe("RSplit", func() {
 		{input: "a	b　c", delim: "", maxSplit: -1, expected: []PyString{"a", "b", "c"}},
 		{input: "hello", delim: ",", maxSplit: 0, expected: []PyString{"hello"}},
 		{input: "hello,world", delim: ",", maxSplit: 0, expected: []PyString{"hello,world"}},
-		{input: "hello,world", delim: ",", maxSplit: 1, expected: []PyString{"hello,world"}},
+		{input: "hello,world", delim: ",", maxSplit: 1, expected: []PyString{"hello", "world"}},
 		{input: "hello,world", delim: ",", maxSplit: -1, expected: []PyString{"hello", "world"}},
 		{input: "hello,world", delim: ",", maxSplit: 2, expected: []PyString{"hello", "world"}},
 		{input: "hello,world", delim: ",", maxSplit: 3, expected: []PyString{"hello", "world"}},
