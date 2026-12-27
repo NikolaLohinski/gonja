@@ -1463,7 +1463,7 @@ func filterUrlencode(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *e
 	}
 	switch {
 	case in.IsString():
-		return exec.AsValue(strings.ReplaceAll(url.PathEscape(in.String()), "%2F", "/"))
+		return exec.AsValue(urlQuote(in.String()))
 	case in.IsDict():
 		pairs := make([]string, 0)
 		in.IterateOrder(func(idx, count int, key, value *exec.Value) bool {
@@ -1491,8 +1491,14 @@ func filterUrlencode(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *e
 		}, func() {})
 		return exec.AsValue(strings.Join(pairs, "&"))
 	default:
-		return exec.AsValue(strings.ReplaceAll(url.PathEscape(stringifyFilterValue(in)), "%2F", "/"))
+		return exec.AsValue(urlQuote(stringifyFilterValue(in)))
 	}
+}
+
+// urlQuote percent-encodes everything but unreserved characters and slashes,
+// like Python's urllib.parse.quote.
+func urlQuote(s string) string {
+	return strings.NewReplacer("+", "%20", "%2F", "/").Replace(url.QueryEscape(s))
 }
 
 var (
