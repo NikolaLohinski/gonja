@@ -307,9 +307,9 @@ var strMethods = exec.NewMethodSet[string](map[string]exec.Method[string]{
 			count int
 		)
 		if err := arguments.Take(
-			exec.PositionalArgument("old", exec.AsValue(' '), exec.StringArgument(&old)),
-			exec.PositionalArgument("new", exec.AsValue(' '), exec.StringArgument(&new)),
-			exec.PositionalArgument("count", nil, exec.IntArgument(&count)),
+			exec.PositionalArgument("old", nil, exec.StringArgument(&old)),
+			exec.PositionalArgument("new", nil, exec.StringArgument(&new)),
+			exec.PositionalArgument("count", exec.AsValue(-1), exec.IntArgument(&count)),
 		); err != nil {
 			return nil, exec.ErrInvalidCall(err)
 		}
