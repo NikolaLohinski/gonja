@@ -40,6 +40,11 @@ var _ = Context("url and json filter compatibility", func() {
 			want:     "a%20b/c",
 		},
 		{
+			name:     "urlencode escapes reserved characters in strings",
+			template: `{{ "a&b=c+d:e@f$g"|urlencode }}`,
+			want:     "a%26b%3Dc%2Bd%3Ae%40f%24g",
+		},
+		{
 			name:     "urlencode supports mappings and pair lists",
 			template: `{{ query|urlencode }}|{{ pairs|urlencode }}`,
 			context: map[string]any{
