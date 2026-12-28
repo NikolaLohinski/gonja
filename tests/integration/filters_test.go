@@ -86,4 +86,13 @@ var _ = Context("filters", func() {
 		shouldRender(`{{ "" | default("default_value", true) }}`, "default_value")
 		shouldRender(`{{ "is_true" | default("default_value", true) }}`, "is_true")
 	})
+	Context("int", func() {
+		shouldRender("{{ True | int }}", "1")
+		shouldRender("{{ False | int }}", "0")
+		shouldRender("{{ (3 > 2) | int + (1 > 2) | int }}", "1")
+	})
+	Context("float", func() {
+		shouldRender("{{ True | float }}", "1.0")
+		shouldRender("{{ False | float }}", "0.0")
+	})
 })

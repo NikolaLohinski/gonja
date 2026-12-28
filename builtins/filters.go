@@ -358,6 +358,12 @@ func filterFloat(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.
 	if in.IsNil() {
 		return defaultValue
 	}
+	if in.IsBool() {
+		if in.Bool() {
+			return exec.AsValue(1.0)
+		}
+		return exec.AsValue(0.0)
+	}
 	if in.IsFloat() || in.IsInteger() {
 		return exec.AsValue(in.Float())
 	}
@@ -515,6 +521,11 @@ func filterInteger(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exe
 	switch {
 	case in.IsNil():
 		return defaultValue
+	case in.IsBool():
+		if in.Bool() {
+			return exec.AsValue(1)
+		}
+		return exec.AsValue(0)
 	case in.IsInteger():
 		return exec.AsValue(in.Interface())
 	case in.IsFloat():
