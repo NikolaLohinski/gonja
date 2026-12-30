@@ -114,7 +114,7 @@ func (p *Parser) parseList() (nodes.Expression, error) {
 		return &nodes.List{Location: t, Val: []nodes.Expression{}}, nil
 	}
 
-	expr, err := p.ParseExpression()
+	expr, err := p.parseConditionalExpression()
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +125,7 @@ func (p *Parser) parseList() (nodes.Expression, error) {
 			// Trailing coma
 			break
 		}
-		expr, err := p.ParseExpression()
+		expr, err := p.parseConditionalExpression()
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ func (p *Parser) parsePair() (*nodes.Pair, error) {
 			"current": p.Current(),
 		}).Trace("parsePair")
 	}
-	key, err := p.ParseExpression()
+	key, err := p.parseConditionalExpression()
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +207,7 @@ func (p *Parser) parsePair() (*nodes.Pair, error) {
 	if p.Match(tokens.Colon) == nil {
 		return nil, p.Error("Expected \":\"", p.Current())
 	}
-	value, err := p.ParseExpression()
+	value, err := p.parseConditionalExpression()
 	if err != nil {
 		return nil, err
 	}
@@ -239,14 +239,18 @@ func (p *Parser) parseDict() (nodes.Expression, error) {
 			return nil, err
 		}
 		dict.Pairs = append(dict.Pairs, pair)
-	}
 
-	for p.Match(tokens.Comma) != nil {
-		pair, err := p.parsePair()
-		if err != nil {
-			return nil, err
+		for p.Match(tokens.Comma) != nil {
+			if p.Current(tokens.RightBrace) != nil {
+				// Trailing comma
+				break
+			}
+			pair, err := p.parsePair()
+			if err != nil {
+				return nil, err
+			}
+			dict.Pairs = append(dict.Pairs, pair)
 		}
-		dict.Pairs = append(dict.Pairs, pair)
 	}
 
 	if p.Match(tokens.RightBrace) == nil {
@@ -317,7 +321,7 @@ func (p *Parser) ParseGetter(accessor *tokens.Token, from nodes.Expression) (nod
 	} else if accessor.Type == tokens.LeftBracket {
 		var argument nodes.Node
 		if p.Current(tokens.Colon, tokens.RightBracket) == nil {
-			expression, err := p.ParseExpression()
+			expression, err := p.parseConditionalExpression()
 			if err != nil {
 				return nil, p.Error("invalid expression", p.Current())
 			}
@@ -333,7 +337,7 @@ func (p *Parser) ParseGetter(accessor *tokens.Token, from nodes.Expression) (nod
 		if p.Match(tokens.Colon) != nil {
 			var secondArgument nodes.Node
 			if p.Current(tokens.Colon, tokens.RightBracket) == nil {
-				expression, err := p.ParseExpression()
+				expression, err := p.parseConditionalExpression()
 				if err != nil {
 					return nil, p.Error("Invalid expression", p.Current())
 				}
@@ -344,7 +348,7 @@ func (p *Parser) ParseGetter(accessor *tokens.Token, from nodes.Expression) (nod
 			var thirdArgument nodes.Node
 			if p.Match(tokens.Colon) != nil {
 				if p.Current(tokens.RightBracket) == nil {
-					expression, err := p.ParseExpression()
+					expression, err := p.parseConditionalExpression()
 					if err != nil {
 						return nil, p.Error("Invalid step expression", p.Current())
 					}
@@ -419,14 +423,14 @@ func (p *Parser) ParseVariableOrLiteral() (nodes.Expression, error) {
 			}
 
 			for p.Match(tokens.Comma) != nil || p.Match(tokens.RightParenthesis) == nil {
-				v, err := p.ParseExpression()
+				v, err := p.parseConditionalExpression()
 				if err != nil {
 					return nil, err
 				}
 
 				if p.Match(tokens.Assign) != nil {
 					key := v.Position().Val
-					value, errValue := p.ParseExpression()
+					value, errValue := p.parseConditionalExpression()
 					if errValue != nil {
 						return nil, errValue
 					}

@@ -27,6 +27,17 @@ func TestGroupedConditional(t *testing.T) {
 		{"output_chain_first", `{{ 'a' if true else fail() if true else fail() }}`, "a"},
 		{"output_chain_long", `{{ 'a' if false else 'b' if false else 'c' if false else 'd' }}`, "d"},
 		{"set_chain", `{% set x = 'a' if false else 'b' if false else 'c' %}{{ x }}`, "c"},
+		{"list", `{{ ['a' if false else 'b', 'c' if true else 'd'] }}`, "['b', 'c']"},
+		{"dict_value", `{{ {'k': 'a' if false else 'b', 'l': 1} }}`, "{'k': 'b', 'l': 1}"},
+		{"dict_key", `{{ {'a' if false else 'b': 1} }}`, "{'b': 1}"},
+		{"dict_trailing_comma", `{{ {'a': 1, 'b': 2,} }}`, "{'a': 1, 'b': 2}"},
+		{"subscript", `{{ {'a': 1, 'b': 2}['a' if false else 'b'] }}`, "2"},
+		{"slice", `{{ [1, 2, 3][0 if false else 1:2 if false else 3] }}`, "[2, 3]"},
+		{"argument", `{{ 'x-y'.split('+' if false else '-') }}`, "['x', 'y']"},
+		{"keyword_argument", `{{ dict(a=1 if false else 2, b=3).a }}`, "2"},
+		{"macro_arguments", `{% macro m(a, b) %}{{ a }}{{ b }}{% endmacro %}{{ m(1 if false else 2, b=3 if false else 4) }}`, "24"},
+		{"filter_argument", `{{ none | default('a' if false else 'b', true) }}`, "b"},
+		{"filter_keyword_argument", `{{ [1, 2] | sort(reverse=true if true else false) }}`, "[2, 1]"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -43,7 +54,7 @@ func TestGroupedConditional(t *testing.T) {
 			}
 		})
 	}
-	for _, source := range []string{`{{ ('a' if ) }}`, `{{ ('a' if true else ) }}`} {
+	for _, source := range []string{`{{ ('a' if ) }}`, `{{ ('a' if true else ) }}`, `{{ {,} }}`, `{{ {'a': 1,,} }}`} {
 		if _, err := gonja.FromString(source); err == nil {
 			t.Fatalf("accepted malformed %s", source)
 		}
