@@ -72,6 +72,11 @@ var _ = Context("scalar and text filter compatibility", func() {
 			template: `{{ "foo bar baz"|wordwrap(7) }}`,
 			want:     "foo bar\nbaz",
 		},
+		{
+			name:     "xmlattr only omits none and undefined values",
+			template: `{{ {"a": 0, "b": 0.0, "c": false, "d": "", "e": [], "f": none, "g": missing, "h": "x"}|xmlattr }}`,
+			want:     ` a="0" b="0.0" c="False" d="" e="[]" h="x"`,
+		},
 	}
 
 	for _, tc := range testCases {

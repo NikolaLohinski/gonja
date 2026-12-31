@@ -1640,7 +1640,7 @@ func filterXMLAttr(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exe
 	}
 	kvs := []string{}
 	in.Iterate(func(idx, count int, key, value *exec.Value) bool {
-		if !value.IsTrue() {
+		if value.IsNil() || value.IsUndefined() {
 			return true
 		}
 		kv := fmt.Sprintf(`%s="%s"`, key.Escaped(), value.Escaped())
