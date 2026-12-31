@@ -468,6 +468,12 @@ func (v *Value) Integer() int {
 		return int(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return int(v.getResolvedValue().Float())
+	case reflect.Bool:
+		// Booleans are integers in Python, so True is 1 and False is 0
+		if v.getResolvedValue().Bool() {
+			return 1
+		}
+		return 0
 	case reflect.String:
 		// Try to convert from string to int (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
@@ -506,6 +512,12 @@ func (v *Value) Float() float64 {
 		return float64(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return v.getResolvedValue().Float()
+	case reflect.Bool:
+		// Booleans are integers in Python, so True is 1.0 and False is 0.0
+		if v.getResolvedValue().Bool() {
+			return 1.0
+		}
+		return 0.0
 	case reflect.String:
 		// Try to convert from string to float64 (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
