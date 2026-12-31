@@ -53,6 +53,14 @@ var _ = Context("scalar and text filter compatibility", func() {
 			want: "Hello world",
 		},
 		{
+			name:     "striptags removes tags and comments without adding spaces",
+			template: `{{ value|striptags }}`,
+			context: map[string]any{
+				"value": `<b>Hello</b>, w<i>or</i>ld<!-- hidden -->!`,
+			},
+			want: "Hello, world!",
+		},
+		{
 			name:     "title stringifies non string values",
 			template: `{{ 5|title }}`,
 			want:     "5",
