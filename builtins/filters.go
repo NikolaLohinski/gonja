@@ -1224,10 +1224,10 @@ func filterStriptags(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *e
 		return exec.AsValue(exec.ErrInvalidCall(err))
 	}
 	s := in.String()
-	s = reStripComments.ReplaceAllString(s, " ")
+	s = reStripComments.ReplaceAllString(s, "")
 
 	// Strip all tags
-	s = reStriptags.ReplaceAllString(s, " ")
+	s = reStriptags.ReplaceAllString(s, "")
 
 	return exec.AsValue(strings.Join(strings.Fields(s), " "))
 }
