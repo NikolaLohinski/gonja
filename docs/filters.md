@@ -3,11 +3,11 @@
 Variables can be modified by filters. Filters are separated from the variable by a pipe symbol (`|`) and may have optional arguments in parentheses. Multiple filters can be chained. The output of one filter is applied to the next.
 
 ```
-{{ "a,b,c" | split(",") | tojson }}
+{{ "a,b,c".split(",") | tojson }}
 
 {% set number = "123" | int %}
 
-{% for x in {"first": 1, "second": 2} | values %}
+{% for x in {"first": 1, "second": 2}.values() %}
   {{- x }}
 {% endfor %}
 ```
