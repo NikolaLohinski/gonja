@@ -138,7 +138,11 @@ func (v *Value) IsDict() bool {
 }
 
 func (v *Value) IsIterable() bool {
-	return v.IsString() || v.IsList() || v.IsDict()
+	// Channels are iterable too: range() returns one, and Iterate
+	// already drains it. Without this, filters that guard on
+	// IsIterable (such as join) return the channel itself.
+	return v.IsString() || v.IsList() || v.IsDict() ||
+		v.getResolvedValue().Kind() == reflect.Chan
 }
 
 // IsNil checks whether the underlying value is Jinja None.
@@ -223,7 +227,7 @@ func (v *Value) ToGoSimpleType(allowInterfaceKeys bool) any {
 			return err
 		}
 		return list
-	case v.IsIterable() && allowInterfaceKeys:
+	case v.IsDict() && allowInterfaceKeys:
 		var err error
 		object := make(map[any]any)
 		v.Iterate(func(_, _ int, key, value *Value) bool {
@@ -243,7 +247,7 @@ func (v *Value) ToGoSimpleType(allowInterfaceKeys bool) any {
 			return err
 		}
 		return object
-	case v.IsIterable() && !allowInterfaceKeys:
+	case v.IsDict() && !allowInterfaceKeys:
 		var err error
 		object := make(map[string]any)
 		v.Iterate(func(_, _ int, key, value *Value) bool {
