@@ -6,15 +6,7 @@ import "strings"
 // that sub is contained within s[start:end]. Optional arguments start
 // and end are interpreted as in slice notation. Returns -1 on failure.
 func RFind(s string, substr string, start, end *int) int {
-	if substr == "" {
-		return len(s)
-	}
-	if s == "" && substr == "" {
-		return 0
-	}
-
-	s, _ = Idx(s, start, end)
-	return strings.LastIndex(s, substr)
+	return searchIndex(s, substr, start, end, strings.LastIndex)
 }
 
 // RFind returns the highest index in the string where substring sub is found, such
