@@ -5,9 +5,13 @@ import "github.com/nikolalohinski/gonja/v2/builtins/methods/pyerrors"
 // Idx replicates indexing behavior in python. As such it supports negative
 // indexing and don't crash on out of bound indexes.
 func Idx(s string, start, end *int) (string, error) {
-	sLen := len(s)
+	i, j, err := indexBounds(len(s), start, end)
+	return s[i:j], err
+}
+
+func indexBounds(sLen int, start, end *int) (int, int, error) {
 	actualStart := 0
-	actualEnd := len(s)
+	actualEnd := sLen
 	if end != nil {
 		if *end < sLen {
 			actualEnd = *end
@@ -32,10 +36,10 @@ func Idx(s string, start, end *int) (string, error) {
 	}
 
 	if actualEnd < actualStart || actualStart < 0 || actualEnd < 0 || actualStart > sLen || actualEnd > sLen {
-		return "", pyerrors.ErrIndex
+		return 0, 0, pyerrors.ErrIndex
 	}
 
-	return s[actualStart:actualEnd], nil
+	return actualStart, actualEnd, nil
 }
 
 // Idx replicates indexing behavior in python. As such it supports negative

@@ -208,6 +208,16 @@ var _ = Context("strings", func() {
 			shouldRender("{{ 'test123'.startswith(['foo', 'test']) }}", "True")
 			shouldFail("{{ 'test123'.startswith(prefix='') }}", "missing required 1st positional argument 'prefix'")
 		})
+		Context("find and rfind", func() {
+			shouldRender("{% set text = '問題: hello' %}{{ text[:text.find(':')] }}", "問題")
+			shouldRender("{{ 'abcabc'.find('b', 2) }}", "4")
+			shouldRender("{{ '猫🐾猫'.rfind('猫', -2, 3) }}", "2")
+			shouldRender("{{ '猫🐾猫'.find('猫', 1, 2) }}", "-1")
+			shouldRender("{{ '猫🐾猫'.rfind('', 1, 2) }}", "2")
+			shouldRender("{{ 'abc'.find('', 2, 2) }}", "2")
+			shouldRender("{{ 'abc'.rfind('', 2, 1) }}", "-1")
+			shouldRender("{{ ''.find('x') }}", "-1")
+		})
 		Context("count", func() {
 			shouldRender("{{ 'abcabc'.count('b') }}", "2")
 			shouldRender("{{ 'aaaa'.count('a') }}", "4")

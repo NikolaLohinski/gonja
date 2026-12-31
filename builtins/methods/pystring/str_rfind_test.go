@@ -24,7 +24,7 @@ var _ = Describe("RFind", func() {
 		{input: "hello", substr: "x", start: nil, end: nil, expected: -1},             // Substring not found
 		{input: "hello", substr: "he", start: nil, end: nil, expected: 0},             // Substring at the beginning
 		{input: "hello", substr: "hello", start: intP(1), end: intP(4), expected: -1}, // Substring not found within the specified range
-		{input: "hello", substr: "ll", start: intP(1), end: intP(4), expected: 1},     // Substring found within the specified range
+		{input: "hello", substr: "ll", start: intP(1), end: intP(4), expected: 2},     // Substring found within the specified range
 	}
 
 	for _, test := range tests {
