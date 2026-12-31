@@ -76,7 +76,7 @@ The following steps can be used as general guidelines to migrate from `v1` to `v
 
 ## Limitations 
 
-* **format**: `format` does **not** take `python`'s string format syntax as a parameter, instead it takes Go's. Essentially `{{ 3.14|stringformat:"pi is %.2f" }}` is `fmt.Sprintf("pi is %.2f", 3.14)`
+* **format**: `format` does **not** take `python`'s string format syntax as a parameter, instead it takes Go's. Essentially `{{ "pi is %.2f"|format(3.14) }}` is `fmt.Sprintf("pi is %.2f", 3.14)`
 * **escape** / **force_escape**: Unlike Jinja's behavior, the `escape`-filter is applied immediately. Therefore there is no need for a `force_escape` filter
 * Only subsets of native `python` types (`bool`, `int`, `float`, `str`, `dict` and `list`) methods have been re-implemented in Go and can slightly differ from the original ones
 
@@ -88,7 +88,7 @@ Please read through the [contribution guidelines](./CONTRIBUTING.md) before divi
 
 ### Requirements
 
-- Install go `>= 1.21` by following the [official documentation](https://go.dev/doc/install) ;
+- Install go `>= 1.24.4` by following the [official documentation](https://go.dev/doc/install) ;
 - Install `ginkgo` by [any means you see fit](https://onsi.github.io/ginkgo/).
 
 ### Tests
