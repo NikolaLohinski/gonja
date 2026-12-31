@@ -205,6 +205,10 @@ To access another template’s variables and macros, you can `import` the whole 
 <p>{{ forms.textarea('comment') }}</p>
 ```
 
+Each import runs the template in its own scope and discards its rendered text. Macros can use the template's top-level variables, other macros and imports. Only public top-level `set` and `macro` definitions are exported. Names beginning with `_` are private.
+
+By default, imported templates see environment globals. To also pass the caller's current variables, add `with context`, as in `{% import 'forms.html' as forms with context %}` or `{% from 'forms.html' import input with context %}`.
+
 Alternatively, you can `import` specific names from a template into the current namespace:
 ```html
 {% from 'forms.html' import input as input_field, textarea %}

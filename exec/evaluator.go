@@ -57,7 +57,7 @@ func (e *Evaluator) Eval(node nodes.Expression) *Value {
 	case *nodes.Name:
 		return e.evalName(n)
 	case *nodes.Call:
-		return e.evalCall(n)
+		return e.EvalCall(n, nil)
 	case *nodes.GetItem:
 		return e.evalGetItem(n)
 	case *nodes.GetAttribute:
@@ -704,11 +704,8 @@ func (e *Evaluator) evalGetAttribute(node *nodes.GetAttribute) *Value {
 	}
 }
 
-func (e *Evaluator) evalVarArgs(node *nodes.Call) ([]reflect.Value, error) {
-	params := &VarArgs{
-		Args:   []*Value{},
-		KwArgs: map[string]*Value{},
-	}
+func (e *Evaluator) evalVarArgs(node *nodes.Call, caller Macro) ([]reflect.Value, error) {
+	params := NewVarArgs()
 	for _, param := range node.Args {
 		value := e.Eval(param)
 		if value.IsError() {
@@ -723,6 +720,12 @@ func (e *Evaluator) evalVarArgs(node *nodes.Call) ([]reflect.Value, error) {
 			return nil, value
 		}
 		params.KwArgs[key] = value
+	}
+	if caller != nil {
+		if _, exists := params.KwArgs["caller"]; exists {
+			return nil, errors.New("caller supplied twice")
+		}
+		params.KwArgs["caller"] = AsValue(callerBlock(caller))
 	}
 	return []reflect.Value{reflect.ValueOf(params)}, nil
 }

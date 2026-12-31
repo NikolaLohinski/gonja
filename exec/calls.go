@@ -9,7 +9,8 @@ import (
 	"github.com/pkg/errors"
 )
 
-func (e *Evaluator) evalCall(node *nodes.Call) *Value {
+// EvalCall evaluates a call with an optional caller supplied by a call block.
+func (e *Evaluator) EvalCall(node *nodes.Call, caller Macro) *Value {
 	fn := e.Eval(node.Func)
 	if !fn.IsCallable() {
 		getAttributeNode, ok := node.Func.(*nodes.GetAttribute)
@@ -29,10 +30,13 @@ func (e *Evaluator) evalCall(node *nodes.Call) *Value {
 	var err error
 	t := fn.Val.Type()
 
+	if caller != nil && t != reflect.TypeFor[Macro]() {
+		caller = nil
+	}
 	if t.NumIn() == 1 && t.In(0) == reflect.TypeFor[*VarArgs]() {
-		params, err = e.evalVarArgs(node)
+		params, err = e.evalVarArgs(node, caller)
 	} else if t.NumIn() == 2 && t.In(0) == reflect.TypeFor[*Evaluator]() && t.In(1) == reflect.TypeFor[*VarArgs]() {
-		params, err = e.evalVarArgs(node)
+		params, err = e.evalVarArgs(node, nil)
 		params = append([]reflect.Value{reflect.ValueOf(e)}, params...)
 	} else {
 		params, err = e.evalParams(node, fn)
