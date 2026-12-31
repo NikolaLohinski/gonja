@@ -43,18 +43,11 @@ func (c *CallControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStruc
 		return exec.AsSafeValue(buf.String())
 	}
 
-	// Stash the caller in the context so MacroNodeToFunc can find and bind it.
-	r.Environment.Context.Set("__gonja_caller__", callerFn)
-
-	// Invoke the macro by evaluating the call expression. The result is the
-	// macro's rendered output, which we write to the renderer.
-	result := r.Eval(c.Call)
+	// Invoke the macro with the caller closure attached to this call only.
+	result := r.Evaluator().EvalCall(c.Call, callerFn)
 	if result.IsError() {
 		return errors.Wrapf(result, "Unable to execute {%% call %%}")
 	}
-
-	// Ensure stash is cleared even if the macro didn't consume it.
-	r.Environment.Context.Set("__gonja_caller__", nil)
 
 	if _, err := r.Output.Write([]byte(result.String())); err != nil {
 		return err

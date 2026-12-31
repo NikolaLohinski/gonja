@@ -77,7 +77,7 @@ func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStru
 
 	switch n := scs.target.(type) {
 	case *nodes.Name:
-		r.Environment.Context.Set(n.Name.Val, value.Interface())
+		r.Bind(n.Name.Val, value.Interface(), true)
 	case *nodes.GetAttribute:
 		target := r.Eval(n.Node)
 		if target.IsError() {

@@ -20,6 +20,11 @@ type childDiscardWriter struct{}
 
 func (childDiscardWriter) Write(p []byte) (int, error) { return len(p), nil }
 
+type renderState struct {
+	globals *Context
+	imports map[string]bool // Modules currently being initialized in this render.
+}
+
 // Renderer is a node visitor in charge of rendering
 type Renderer struct {
 	Config      *config.Config
@@ -28,6 +33,9 @@ type Renderer struct {
 	Template    *Template
 	RootNode    *nodes.Template
 	Output      io.Writer
+
+	render  *renderState
+	exports map[string]bool // Non-nil only at the top level of a module.
 }
 
 func (r *Renderer) isChildTopLevel() bool {
@@ -35,8 +43,44 @@ func (r *Renderer) isChildTopLevel() bool {
 	return ok
 }
 
+func templateGlobals(template *Template) *Context {
+	if template != nil && template.environment != nil && template.environment.Context != nil {
+		return template.environment.Context
+	}
+	return EmptyContext()
+}
+
+func isolateRenderEnvironment(environment *Environment, template *Template) *Environment {
+	if environment == nil {
+		return nil
+	}
+	if environment.Context == nil {
+		env := *environment
+		env.Context = EmptyContext()
+		return &env
+	}
+	if template != nil && template.environment != nil && environment.Context == template.environment.Context {
+		env := *environment
+		env.Context = environment.Context.Inherit()
+		return &env
+	}
+	return environment
+}
+
 // NewRenderer initializes a new renderer
 func NewRenderer(environment *Environment, wr io.Writer, config *config.Config, loader loaders.Loader, template *Template) *Renderer {
+	// A direct caller can pass the template's globals as the render context.
+	// Keep template assignments (including self) in a separate frame.
+	environment = isolateRenderEnvironment(environment, template)
+	r := newRenderer(environment, wr, config, loader, template)
+	r.render = &renderState{
+		globals: templateGlobals(template),
+		imports: make(map[string]bool),
+	}
+	return r
+}
+
+func newRenderer(environment *Environment, wr io.Writer, config *config.Config, loader loaders.Loader, template *Template) *Renderer {
 	if _, ok := wr.(childDiscardWriter); ok {
 		wr = io.Discard
 	}
@@ -52,23 +96,148 @@ func NewRenderer(environment *Environment, wr io.Writer, config *config.Config, 
 	return r
 }
 
+func (r *Renderer) renderState() *renderState {
+	if r.render != nil {
+		return r.render
+	}
+	if r.Environment != nil {
+		r.Environment = isolateRenderEnvironment(r.Environment, r.Template)
+	}
+	r.render = &renderState{
+		globals: templateGlobals(r.Template),
+		imports: make(map[string]bool),
+	}
+	return r.render
+}
+
 // Inherit creates a new sub renderer
 func (r *Renderer) Inherit() *Renderer {
-	sub := &Renderer{
-		Config: r.Config.Inherit(),
-		Environment: &Environment{
-			Context:           r.Environment.Context.Inherit(),
-			Tests:             r.Environment.Tests,
-			Filters:           r.Environment.Filters,
-			ControlStructures: r.Environment.ControlStructures,
-			Methods:           r.Environment.Methods,
-		},
-		Template: r.Template,
-		RootNode: r.RootNode,
-		Output:   r.Output,
-		Loader:   r.Loader,
+	sub := *r
+	env := *r.Environment
+	env.Context = env.Context.Inherit()
+	sub.Environment = &env
+	sub.Config = r.Config.Inherit()
+	sub.exports = nil // Nested scopes cannot define module exports.
+	return &sub
+}
+
+// Include runs an included template in the current render, preserving the
+// globals and the active import chain across the include.
+func (r *Renderer) Include(t *Template) error {
+	state := r.renderState()
+	if r.exports != nil {
+		// Included definitions must not overwrite the module's exports.
+		r = r.Inherit()
 	}
-	return sub
+	self, hasSelf := r.Environment.Context.Get("self")
+	if hasSelf {
+		defer r.Environment.Context.Set("self", self)
+	}
+	sub := newRenderer(r.Environment, r.Output, r.Config, t.loader, t)
+	sub.render = state
+	return sub.Execute()
+}
+
+// Bind assigns a template name. Top-level set and macro definitions are
+// exported, while an import using the same name makes it local again.
+func (r *Renderer) Bind(name string, value any, export bool) {
+	r.Environment.Context.Set(name, value)
+	if r.exports != nil && !strings.HasPrefix(name, "_") {
+		r.exports[name] = export
+	}
+}
+
+// Import executes a template in its own scope and returns its public definitions.
+func (r *Renderer) Import(expr nodes.Expression, withContext bool) (map[string]any, error) {
+	state := r.renderState()
+	name := r.Eval(expr)
+	if name.IsError() {
+		return nil, errors.Wrap(name, "unable to evaluate import filename")
+	}
+	if name.IsUndefined() {
+		return nil, name.undefinedError()
+	}
+	path := name.String()
+	if path == "" {
+		return nil, errors.New("empty import filename")
+	}
+	filename, err := r.Loader.Resolve(path)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to resolve filename")
+	}
+	if state.imports[filename] {
+		return nil, errors.Errorf("circular import of '%s'", filename)
+	}
+	state.imports[filename] = true
+	defer delete(state.imports, filename)
+
+	loader, err := r.Loader.Inherit(filename)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to inherit loader from '%s'", filename)
+	}
+	base := state.globals
+	if withContext {
+		base = importSnapshot(r.Environment.Context)
+	}
+	env := *r.Environment
+	env.Context = base.Inherit()
+	t, err := NewTemplate(filename, r.Config, loader, &env)
+	if err != nil {
+		return nil, errors.Wrapf(err, "unable to load template '%s'", filename)
+	}
+	module := newRenderer(&env, io.Discard, r.Config, loader, t)
+	module.render = state
+	module.exports = make(map[string]bool)
+	if err := module.Execute(); err != nil {
+		return nil, errors.Wrapf(err, "unable to execute imported template '%s'", filename)
+	}
+	exports := make(map[string]any)
+	for key, exported := range module.exports {
+		if exported {
+			exports[key], _ = env.Context.Get(key)
+		}
+	}
+	return exports, nil
+}
+
+// importSnapshot copies visible bindings, preserving shadowing and sharing the
+// values themselves (for example mutable namespaces).
+func importSnapshot(ctx *Context) *Context {
+	snapshot := EmptyContext()
+	for frame := ctx; frame != nil; frame = frame.parent {
+		frame.lock.Lock()
+		for name, value := range frame.data {
+			if _, seen := snapshot.data[name]; seen || isImportHidden(name, value) {
+				continue
+			}
+			snapshot.data[name] = value
+		}
+		frame.lock.Unlock()
+	}
+	return snapshot
+}
+
+// isImportHidden identifies block and call helpers that belong only to the
+// calling scope and should not shadow or leak into an imported module.
+func isImportHidden(name string, value any) bool {
+	switch name {
+	case "self":
+		return true
+	case "super":
+		if v, ok := value.(*Value); ok && v != nil {
+			value = v.Interface()
+		}
+		_, ok := value.(func() string)
+		return ok
+	case "caller":
+		if v, ok := value.(*Value); ok && v != nil {
+			value = v.Interface()
+		}
+		_, ok := value.(callerBlock)
+		return ok
+	default:
+		return false
+	}
 }
 
 // Visit implements the nodes.Visitor interface
@@ -177,6 +346,11 @@ func (r *Renderer) ExecuteWrapper(wrapper *nodes.Wrapper) error {
 
 // ExecuteIfWrapper wraps the nodes.Wrapper execution logic and updates the parent context
 func (r *Renderer) ExecuteIfWrapper(wrapper *nodes.Wrapper) error {
+	// A top-level conditional belongs to the module scope. Macros declared
+	// inside it must see later assignments in that same scope.
+	if r.exports != nil {
+		return nodes.Walk(r, wrapper)
+	}
 	sub := r.Inherit()
 	if err := nodes.Walk(sub, wrapper); err != nil {
 		return err
@@ -186,6 +360,7 @@ func (r *Renderer) ExecuteIfWrapper(wrapper *nodes.Wrapper) error {
 }
 
 func (r *Renderer) Execute() error {
+	r.renderState()
 	// Execute top-level statements of child templates in inheritance order
 	// (child -> parent -> ... -> root) before rendering the root template,
 	// matching Jinja2 semantics so top-level imports, macros, and assignments
@@ -193,15 +368,10 @@ func (r *Renderer) Execute() error {
 	root := r.RootNode
 	loader := r.Loader
 	for root.Parent != nil {
-		child := &Renderer{
-			Config:      r.Config,
-			Environment: r.Environment,
-			Loader:      loader,
-			Template:    r.Template,
-			RootNode:    r.RootNode,
-			Output:      childDiscardWriter{},
-		}
-		if err := nodes.Walk(child, root); err != nil {
+		child := *r
+		child.Loader = loader
+		child.Output = childDiscardWriter{}
+		if err := nodes.Walk(&child, root); err != nil {
 			return err
 		}
 		root = root.Parent

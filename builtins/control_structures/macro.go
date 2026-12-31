@@ -24,7 +24,7 @@ func (mcs *MacroControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlSt
 	if err != nil {
 		return errors.Wrapf(err, `Unable to parse macro '%s'`, mcs.Name)
 	}
-	r.Environment.Context.Set(mcs.Name, macro)
+	r.Bind(mcs.Name, macro, true)
 	return nil
 }
 

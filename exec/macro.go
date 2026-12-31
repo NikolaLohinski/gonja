@@ -11,6 +11,9 @@ import (
 // Macro is the type macro functions must fulfill
 type Macro func(params *VarArgs) *Value
 
+// Distinguish an implicit call block from an ordinary keyword named caller.
+type callerBlock Macro
+
 type MacroSet map[string]Macro
 
 // Exists returns true if the given filter is already registered
@@ -108,6 +111,12 @@ func MacroNodeToFunc(node *nodes.Macro, r *Renderer) (Macro, error) {
 					continue kwargs
 				}
 			}
+			if keyword == "caller" {
+				if block, ok := argument.Interface().(callerBlock); ok {
+					sub.Environment.Context.Set(keyword, block)
+					continue
+				}
+			}
 			// Unmatched keyword arg: route to **kwargs if defined, else error.
 			if node.KwArgsName != "" {
 				extraKwargs[keyword] = argument.Interface()
@@ -158,15 +167,6 @@ func MacroNodeToFunc(node *nodes.Macro, r *Renderer) (Macro, error) {
 		// Inject **kwargs
 		if node.KwArgsName != "" {
 			sub.Environment.Context.Set(node.KwArgsName, extraKwargs)
-		}
-
-		// --- Inject caller() if a {% call %} block supplied one ---
-		// The {% call %} control structure writes a callable into a special
-		// per-call slot in the renderer's context before invoking the macro.
-		if caller, ok := r.Environment.Context.Get("__gonja_caller__"); ok && caller != nil {
-			sub.Environment.Context.Set("caller", caller)
-			// Consume it so nested unrelated macro calls don't see it.
-			r.Environment.Context.Set("__gonja_caller__", nil)
 		}
 
 		err := sub.ExecuteWrapper(node.Wrapper)

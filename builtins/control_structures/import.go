@@ -2,8 +2,7 @@ package controlStructures
 
 import (
 	"fmt"
-
-	"github.com/pkg/errors"
+	"strings"
 
 	"github.com/nikolalohinski/gonja/v2/exec"
 	"github.com/nikolalohinski/gonja/v2/nodes"
@@ -28,37 +27,12 @@ func (ics *ImportControlStructure) String() string {
 }
 
 func (ics *ImportControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStructureBlock) error {
-
-	filenameValue := r.Eval(ics.filenameExpression)
-	if filenameValue.IsError() {
-		return errors.Wrap(filenameValue, `Unable to evaluate filename`)
-	}
-
-	filename, err := r.Loader.Resolve(filenameValue.String())
+	exports, err := r.Import(ics.filenameExpression, ics.withContext)
 	if err != nil {
-		return errors.Errorf("failed to resolve filename: %s", err)
+		return err
 	}
 
-	loader, err := r.Loader.Inherit(filename)
-	if err != nil {
-		return fmt.Errorf("failed to inherit loader from '%s': %s", filename, r.Loader)
-	}
-
-	template, err := exec.NewTemplate(filename, r.Config, loader, r.Environment)
-	if err != nil {
-		return fmt.Errorf("unable to load template '%s': %s", filename, err)
-	}
-
-	macros := map[string]exec.Macro{}
-	for name, macro := range template.Macros() {
-		fn, err := exec.MacroNodeToFunc(macro, r)
-		if err != nil {
-			return errors.Wrapf(err, `Unable to import macro '%s'`, name)
-		}
-		macros[name] = fn
-	}
-	r.Environment.Context.Set(ics.as, macros)
-
+	r.Bind(ics.as, exports, false)
 	return nil
 }
 
@@ -81,35 +55,17 @@ func (fcs *FromImportControlStructure) String() string {
 }
 
 func (fcs *FromImportControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStructureBlock) error {
-
-	filenameValue := r.Eval(fcs.FilenameExpression)
-	if filenameValue.IsError() {
-		return errors.Wrap(filenameValue, `Unable to evaluate filename`)
-	}
-
-	filename, err := r.Loader.Resolve(filenameValue.String())
+	exports, err := r.Import(fcs.FilenameExpression, fcs.WithContext)
 	if err != nil {
-		return errors.Errorf("failed to resolve filename: %s", err)
+		return err
 	}
 
-	loader, err := r.Loader.Inherit(filename)
-	if err != nil {
-		return fmt.Errorf("failed to inherit loader from '%s': %s", filename, r.Loader)
-	}
-
-	template, err := exec.NewTemplate(filename, r.Config, loader, r.Environment)
-	if err != nil {
-		return fmt.Errorf("unable to load template '%s': %s", filename, err)
-	}
-
-	imported := template.Macros()
 	for alias, name := range fcs.As {
-		node := imported[name]
-		fn, err := exec.MacroNodeToFunc(node, r)
-		if err != nil {
-			return errors.Wrapf(err, `Unable to import macro '%s'`, name)
+		val, ok := exports[name]
+		if !ok {
+			val = exec.UndefinedValue(r.Config.StrictUndefined, name)
 		}
-		r.Environment.Context.Set(alias, fn)
+		r.Bind(alias, val, false)
 	}
 	return nil
 }
@@ -175,13 +131,15 @@ func fromParser(p *parser.Parser, args *parser.Parser) (nodes.ControlStructure, 
 			return nil, args.Error("Expected macro name (identifier).", args.Current())
 		}
 
-		// asName := macroNameToken.Val
+		if strings.HasPrefix(name.Val, "_") {
+			return nil, args.Error("Names starting with an underscore cannot be imported.", name)
+		}
+
 		if args.MatchName("as") != nil {
 			alias := args.Match(tokens.Name)
 			if alias == nil {
 				return nil, args.Error("Expected macro alias name (identifier).", nil)
 			}
-			// asName = aliasToken.Val
 			cs.As[alias.Val] = name.Val
 		} else {
 			cs.As[name.Val] = name.Val
