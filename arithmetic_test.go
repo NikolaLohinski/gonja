@@ -66,3 +66,37 @@ func TestIntegerDivisionAndModuloByZeroReturnError(t *testing.T) {
 		})
 	}
 }
+
+func TestBooleansActAsIntegersInArithmetic(t *testing.T) {
+	tests := []struct {
+		expr string
+		want string
+	}{
+		{"true + 1", "2"},
+		{"true + true", "2"},
+		{"false + 1", "1"},
+		{"10 - true", "9"},
+		{"true * 3", "3"},
+		{"true + 1.5", "2.5"},
+		{"true / 2", "0.5"},
+		{"5 // true", "5"},
+		{"5 % true", "0"},
+		{"true > 0", "True"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.expr, func(t *testing.T) {
+			tmpl, err := FromString("{{ " + tt.expr + " }}")
+			if err != nil {
+				t.Fatalf("parse %q: %v", tt.expr, err)
+			}
+			got, err := tmpl.ExecuteToString(DefaultContext)
+			if err != nil {
+				t.Fatalf("execute %q: %v", tt.expr, err)
+			}
+			if got != tt.want {
+				t.Fatalf("%s = %q, want %q", tt.expr, got, tt.want)
+			}
+		})
+	}
+}
