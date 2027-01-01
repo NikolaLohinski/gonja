@@ -1,6 +1,9 @@
 package pystring
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // SplitLines returns a list of the lines in the string, breaking at line boundaries. Line breaks are not included in the resulting list unless keepends is given and true.
 //
@@ -24,20 +27,19 @@ func SplitLines(s string, keepends bool) []string {
 		return res
 	}
 
-	offset := 0
-	if keepends {
-		offset = +1
-	}
-
 	cutset := "\n\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"
 	for index := strings.IndexAny(s, cutset); index != -1; index = strings.IndexAny(s, cutset) {
-		offsetMultiplier := 1
+		_, width := utf8.DecodeRuneInString(s[index:])
 		if s[index] == '\r' && index+1 < len(s) && s[index+1] == '\n' {
-			offsetMultiplier = 2
+			width = 2
 		}
 
-		res = append(res, s[:index+offset*offsetMultiplier])
-		s = s[index+offsetMultiplier:]
+		end := index
+		if keepends {
+			end += width
+		}
+		res = append(res, s[:end])
+		s = s[index+width:]
 	}
 	if s != "" {
 		res = append(res, s)
