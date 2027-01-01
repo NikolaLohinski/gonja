@@ -468,6 +468,12 @@ func (v *Value) Integer() int {
 		return int(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return int(v.getResolvedValue().Float())
+	case reflect.Bool:
+		// As in Python, True counts as 1 and False as 0
+		if v.Bool() {
+			return 1
+		}
+		return 0
 	case reflect.String:
 		// Try to convert from string to int (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
@@ -506,6 +512,12 @@ func (v *Value) Float() float64 {
 		return float64(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return v.getResolvedValue().Float()
+	case reflect.Bool:
+		// As in Python, True counts as 1 and False as 0
+		if v.Bool() {
+			return 1
+		}
+		return 0
 	case reflect.String:
 		// Try to convert from string to float64 (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
@@ -601,15 +613,9 @@ func (v *Value) Negate() *Value {
 	switch v.getResolvedValue().Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		if v.Integer() != 0 {
-			return AsValue(0)
-		}
-		return AsValue(1)
+		return AsValue(v.Integer() == 0)
 	case reflect.Float32, reflect.Float64:
-		if v.Float() != 0.0 {
-			return AsValue(float64(0.0))
-		}
-		return AsValue(float64(1.1))
+		return AsValue(v.Float() == 0.0)
 	case reflect.Array, reflect.Chan, reflect.Map, reflect.Slice, reflect.String:
 		return AsValue(v.getResolvedValue().Len() == 0)
 	case reflect.Bool:
@@ -1038,6 +1044,10 @@ func (v *Value) EqualValueTo(other *Value) bool {
 	}
 	// comparison of float with int also fails using .Interface()-comparison
 	if v.IsNumber() && other.IsNumber() {
+		return v.Float() == other.Float()
+	}
+	// As in Python, True equals 1 and False equals 0
+	if (v.IsBool() && other.IsNumber()) || (v.IsNumber() && other.IsBool()) {
 		return v.Float() == other.Float()
 	}
 
