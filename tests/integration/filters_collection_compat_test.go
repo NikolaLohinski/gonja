@@ -236,3 +236,22 @@ var _ = Context("first and last filters over mappings", func() {
 		})
 	}
 })
+
+var _ = Context("max and min filters", func() {
+	const users = `{% set users = [{'name': 'bob', 'age': 3}, {'name': 'Al', 'age': 1}, {'name': 'cy', 'age': 3}] %}`
+
+	It("should return the item, not its attribute", func() {
+		Expect(renderTemplate(users+`{{ (users|max(attribute='age')).name }} {{ (users|min(attribute='age')).name }}`, nil)).
+			To(Equal("bob Al"))
+		Expect(renderTemplate(users+`{{ users|min(attribute='name') }} {{ users|max(attribute='name') }}`, nil)).
+			To(Equal("{'name': 'Al', 'age': 1} {'name': 'cy', 'age': 3}"))
+	})
+	It("should return the item for an index attribute", func() {
+		Expect(renderTemplate(`{{ [[1, 5], [2, 0]]|max(attribute=1) }} {{ [[1, 5], [2, 0]]|min(attribute=1) }}`, nil)).
+			To(Equal("[1, 5] [2, 0]"))
+	})
+	It("should skip items without the attribute", func() {
+		Expect(renderTemplate(`{{ [{'a': 9}, {'b': 2}, {'b': 1}]|max(attribute='b') }}`, nil)).To(Equal("{'b': 2}"))
+		Expect(renderTemplate(`{{ [{'a': 9}]|max(attribute='b') }}`, nil)).To(Equal(""))
+	})
+})

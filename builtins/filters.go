@@ -779,7 +779,9 @@ func filterMax(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.Va
 		return exec.AsValue(exec.ErrInvalidCall(err))
 	}
 
-	var max *exec.Value
+	// max is the item to return and maxKey is what it is compared by: the item
+	// itself, or its attribute when one is given.
+	var max, maxKey *exec.Value
 	in.Iterate(func(idx, count int, key, value *exec.Value) bool {
 		val := key
 		if attribute != nil && !attribute.IsNil() {
@@ -790,26 +792,27 @@ func filterMax(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.Va
 				val = nil
 			}
 		}
-		if max == nil {
-			max = val
+		if val == nil {
 			return true
 		}
-		if val == nil || max == nil {
+		if max == nil {
+			max, maxKey = key, val
 			return true
 		}
 		switch {
-		case max.IsFloat() || max.IsInteger() && val.IsFloat() || val.IsInteger():
-			if val.Float() > max.Float() {
-				max = val
+		case maxKey.IsFloat() || maxKey.IsInteger() && val.IsFloat() || val.IsInteger():
+			if val.Float() > maxKey.Float() {
+				max, maxKey = key, val
 			}
-		case max.IsString() && val.IsString():
-			if !caseSensitive && strings.ToLower(val.String()) > strings.ToLower(max.String()) {
-				max = val
-			} else if caseSensitive && val.String() > max.String() {
-				max = val
+		case maxKey.IsString() && val.IsString():
+			if !caseSensitive && strings.ToLower(val.String()) > strings.ToLower(maxKey.String()) {
+				max, maxKey = key, val
+			} else if caseSensitive && val.String() > maxKey.String() {
+				max, maxKey = key, val
 			}
 		default:
-			max = exec.AsValue(errors.Errorf(`%s and %s are not comparable`, max.Val.Type(), val.Val.Type()))
+			maxKey = exec.AsValue(errors.Errorf(`%s and %s are not comparable`, maxKey.Val.Type(), val.Val.Type()))
+			max = maxKey
 		}
 		return true
 	}, func() {})
@@ -835,7 +838,9 @@ func filterMin(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.Va
 		return exec.AsValue(exec.ErrInvalidCall(err))
 	}
 
-	var min *exec.Value
+	// min is the item to return and minKey is what it is compared by: the item
+	// itself, or its attribute when one is given.
+	var min, minKey *exec.Value
 	in.Iterate(func(idx, count int, key, value *exec.Value) bool {
 		val := key
 		if attribute != nil && !attribute.IsNil() {
@@ -846,26 +851,27 @@ func filterMin(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.Va
 				val = nil
 			}
 		}
-		if min == nil {
-			min = val
+		if val == nil {
 			return true
 		}
-		if val == nil || min == nil {
+		if min == nil {
+			min, minKey = key, val
 			return true
 		}
 		switch {
-		case min.IsFloat() || min.IsInteger() && val.IsFloat() || val.IsInteger():
-			if val.Float() < min.Float() {
-				min = val
+		case minKey.IsFloat() || minKey.IsInteger() && val.IsFloat() || val.IsInteger():
+			if val.Float() < minKey.Float() {
+				min, minKey = key, val
 			}
-		case min.IsString() && val.IsString():
-			if !caseSensitive && strings.ToLower(val.String()) < strings.ToLower(min.String()) {
-				min = val
-			} else if caseSensitive && val.String() < min.String() {
-				min = val
+		case minKey.IsString() && val.IsString():
+			if !caseSensitive && strings.ToLower(val.String()) < strings.ToLower(minKey.String()) {
+				min, minKey = key, val
+			} else if caseSensitive && val.String() < minKey.String() {
+				min, minKey = key, val
 			}
 		default:
-			min = exec.AsValue(errors.Errorf(`%s and %s are not comparable`, min.Val.Type(), val.Val.Type()))
+			minKey = exec.AsValue(errors.Errorf(`%s and %s are not comparable`, minKey.Val.Type(), val.Val.Type()))
+			min = minKey
 		}
 		return true
 	}, func() {})
