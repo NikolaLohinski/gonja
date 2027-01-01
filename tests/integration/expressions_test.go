@@ -194,3 +194,13 @@ var _ = Context("expressions", func() {
 		)
 	})
 })
+
+var _ = DescribeTable("`not` always returns a boolean",
+	func(template, want string) {
+		Expect(renderTemplate(template, nil)).To(Equal(want))
+	},
+	Entry("for integers", `{{ not 1 }} {{ not 0 }}`, "False True"),
+	Entry("for floats", `{{ not 2.5 }} {{ not 0.0 }}`, "False True"),
+	Entry("compared with a boolean", `{{ (not 0) == true }} {{ (not 2.5) == false }}`, "True True"),
+	Entry("in tojson", `{{ {'empty': not [1]|length}|tojson }}`, `{"empty":false}`),
+)
