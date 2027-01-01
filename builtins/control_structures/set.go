@@ -44,8 +44,9 @@ func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStru
 			return err
 		}
 		// Jinja2's block-set captures the rendered string as a Markup
-		// (safe) value. Match that semantic.
-		value = exec.AsSafeValue(buf.String())
+		// (safe) value when autoescaping is on. Match that semantic.
+		value = exec.AsValue(buf.String())
+		value.Safe = sub.Config.AutoEscape
 	} else {
 		// --- Expression form: {% set x = expr [if cond else alt] %} ---
 		source = scs.expression
@@ -77,7 +78,12 @@ func (scs *SetControlStructure) Execute(r *exec.Renderer, tag *nodes.ControlStru
 
 	switch n := scs.target.(type) {
 	case *nodes.Name:
-		r.Environment.Context.Set(n.Name.Val, value.Interface())
+		stored := value.Interface()
+		if value.Safe && value.IsString() {
+			// Keep the safe mark, or the string is escaped a second time when printed
+			stored = value
+		}
+		r.Environment.Context.Set(n.Name.Val, stored)
 	case *nodes.GetAttribute:
 		target := r.Eval(n.Node)
 		if target.IsError() {
