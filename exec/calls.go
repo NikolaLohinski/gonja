@@ -157,9 +157,22 @@ func (e *Evaluator) evalMethod(parentNode nodes.Node, method string, args []node
 		}
 		return AsValue(err)
 	}
-	if n, ok := parentNode.(*nodes.Name); ok && e.Environment.Context.Has(n.Name.Val) {
-		e.Environment.Context.Set(n.Name.Val, parent.Interface())
+	// The method may have replaced the value, for example if a list grew
+	switch n := parentNode.(type) {
+	case *nodes.Name:
+		if e.Environment.Context.Has(n.Name.Val) {
+			e.Environment.Context.reassign(n.Name.Val, parent.Interface())
+		}
+	case *nodes.GetAttribute:
+		if name, ok := n.Node.(*nodes.Name); ok && n.Attribute != "" {
+			if namespace, ok := e.Eval(name).Interface().(Namespace); ok {
+				namespace[n.Attribute] = parent.Interface()
+			}
+		}
 	}
 
+	if value, ok := result.(*Value); ok {
+		return value
+	}
 	return AsValue(result)
 }
