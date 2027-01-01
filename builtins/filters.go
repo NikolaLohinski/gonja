@@ -1257,7 +1257,7 @@ func filterSum(e *exec.Evaluator, in *exec.Value, params *exec.VarArgs) *exec.Va
 			}
 			val = resolved
 		}
-		if val.IsNumber() {
+		if val.IsNumber() || val.IsBool() {
 			sum += val.Float()
 		}
 		return true

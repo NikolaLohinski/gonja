@@ -358,6 +358,10 @@ func (e *Evaluator) evalUnaryExpression(expr *nodes.UnaryExpression) *Value {
 	if result.IsError() {
 		return AsValue(errors.Wrapf(result, `Unable to evaluate term %s`, expr.Term))
 	}
+	if result.IsBool() {
+		// As in Python, the sign turns True into 1 and False into 0
+		result = AsValue(result.Integer())
+	}
 	if expr.Negative {
 		if result.IsNumber() {
 			switch {
@@ -448,7 +452,7 @@ func (e *Evaluator) evalGetItem(node *nodes.GetItem) *Value {
 	switch {
 	case argument != nil && argument.IsString():
 		key = argument.String()
-	case argument != nil && argument.IsInteger():
+	case argument != nil && (argument.IsInteger() || argument.IsBool()):
 		key = argument.Integer()
 	case argument.IsUndefined():
 		if argument.IsStrictUndefined() {

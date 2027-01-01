@@ -468,6 +468,12 @@ func (v *Value) Integer() int {
 		return int(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return int(v.getResolvedValue().Float())
+	case reflect.Bool:
+		// As in Python, True counts as 1 and False as 0
+		if v.Bool() {
+			return 1
+		}
+		return 0
 	case reflect.String:
 		// Try to convert from string to int (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
@@ -506,6 +512,12 @@ func (v *Value) Float() float64 {
 		return float64(v.getResolvedValue().Uint())
 	case reflect.Float32, reflect.Float64:
 		return v.getResolvedValue().Float()
+	case reflect.Bool:
+		// As in Python, True counts as 1 and False as 0
+		if v.Bool() {
+			return 1
+		}
+		return 0
 	case reflect.String:
 		// Try to convert from string to float64 (base 10)
 		f, err := strconv.ParseFloat(v.getResolvedValue().String(), 64)
@@ -1032,6 +1044,10 @@ func (v *Value) EqualValueTo(other *Value) bool {
 	}
 	// comparison of float with int also fails using .Interface()-comparison
 	if v.IsNumber() && other.IsNumber() {
+		return v.Float() == other.Float()
+	}
+	// As in Python, True equals 1 and False equals 0
+	if (v.IsBool() && other.IsNumber()) || (v.IsNumber() && other.IsBool()) {
 		return v.Float() == other.Float()
 	}
 
