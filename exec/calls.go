@@ -157,7 +157,8 @@ func (e *Evaluator) evalMethod(parentNode nodes.Node, method string, args []node
 		}
 		return AsValue(err)
 	}
-	if n, ok := parentNode.(*nodes.Name); ok && e.Environment.Context.Has(n.Name.Val) {
+	// A string cannot be changed by its methods, and writing it back would lose its safe mark
+	if n, ok := parentNode.(*nodes.Name); ok && !parent.IsString() && e.Environment.Context.Has(n.Name.Val) {
 		e.Environment.Context.Set(n.Name.Val, parent.Interface())
 	}
 
