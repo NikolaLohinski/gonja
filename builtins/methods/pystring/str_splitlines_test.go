@@ -53,6 +53,16 @@ var _ = Describe("SplitLines", func() {
 			keepends: true,
 			expected: []string{"Line 1\r", "Line 2\r", "Line 3"},
 		},
+		{
+			input:    "a\u0085b\u2028c\u2029",
+			keepends: false,
+			expected: []string{"a", "b", "c"},
+		},
+		{
+			input:    "a\u0085b\u2028c\u2029",
+			keepends: true,
+			expected: []string{"a\u0085", "b\u2028", "c\u2029"},
+		},
 	}
 
 	for _, test := range tests {
