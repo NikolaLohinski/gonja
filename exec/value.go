@@ -976,8 +976,16 @@ func (v *Value) IterateOrder(fn func(idx, count int, key, value *Value) bool, em
 			return
 		}
 		dict := resolved.Interface().(Dict)
-		keys := dict.Keys()
 		length := len(dict.Pairs)
+		if !sorted && length > 0 {
+			for idx, pair := range dict.Pairs {
+				if !fn(idx, length, pair.Key, pair.Value) {
+					return
+				}
+			}
+			return
+		}
+		keys := dict.Keys()
 		if sorted {
 			if reverse {
 				if !caseSensitive {
@@ -1454,6 +1462,17 @@ func (d *Dict) String() string {
 	return fmt.Sprintf(`{%s}`, strings.Join(pairs, ", "))
 }
 
+// Set replaces the value of a key, or adds the key at the end.
+func (d *Dict) Set(key, value *Value) {
+	for _, pair := range d.Pairs {
+		if pair.Key.EqualValueTo(key) {
+			pair.Value = value
+			return
+		}
+	}
+	d.Pairs = append(d.Pairs, &Pair{Key: key, Value: value})
+}
+
 func (d *Dict) Keys() ValuesList {
 	keys := ValuesList{}
 	for _, pair := range d.Pairs {
@@ -1472,6 +1491,9 @@ func (d *Dict) Get(key *Value) *Value {
 }
 
 var TypeDict = reflect.TypeFor[Dict]()
+
+// Namespace holds the attributes of an object created with `namespace()`.
+type Namespace map[string]any
 
 type sortRunes []rune
 

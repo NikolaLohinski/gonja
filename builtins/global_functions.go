@@ -131,12 +131,12 @@ func joinerFunction(_ *exec.Evaluator, params *exec.VarArgs) *exec.Value {
 
 // namespaceFunction matches Jinja2's Namespace(*args, **kwargs), which is dict(*args, **kwargs).
 // Copy at most one positional mapping or sequence of key/value pairs, then apply keywords so they override.
-func namespaceFunction(_ *exec.Evaluator, params *exec.VarArgs) (map[string]any, error) {
+func namespaceFunction(_ *exec.Evaluator, params *exec.VarArgs) (exec.Namespace, error) {
 	if n := len(params.Args); n > 1 {
 		return nil, exec.ErrInvalidCall(errors.Errorf("expected at most 1 positional argument, got %d", n))
 	}
 
-	ns := map[string]any{}
+	ns := exec.Namespace{}
 	if len(params.Args) == 1 {
 		arg := params.Args[0]
 		switch {

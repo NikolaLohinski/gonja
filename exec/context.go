@@ -47,6 +47,24 @@ func (ctx *Context) Set(name string, value any) {
 	ctx.lock.Unlock()
 }
 
+// reassign replaces the value of a variable in the scope that defines it, such
+// as the one around a for loop. The outermost scope holds the globals of the
+// environment, which all templates share, so these are only replaced in ctx.
+func (ctx *Context) reassign(name string, value any) {
+	for scope := ctx; scope != nil && scope.parent != nil; scope = scope.parent {
+		scope.lock.Lock()
+		_, exists := scope.data[name]
+		if exists {
+			scope.data[name] = value
+		}
+		scope.lock.Unlock()
+		if exists {
+			return
+		}
+	}
+	ctx.Set(name, value)
+}
+
 func (ctx *Context) Inherit() *Context {
 	ctx.lock.Lock()
 	inherited := &Context{
